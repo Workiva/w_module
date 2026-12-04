@@ -13,9 +13,9 @@ dev_dependencies:
   dependency_validator: '>=3.2.2 <6.0.0'
   meta: ^1.16.0
   opentracing: ^1.0.1
-  over_react: ^5.4.5
+  over_react: ^5.9.0
   platform_detect: '>=1.4.2 <3.0.0'
-  react: ^7.3.0
+  react: ^7.3.3
   w_common: '>=3.0.0 <5.0.0'
   w_flux: ^3.0.0
   w_module:
