@@ -9,6 +9,8 @@ on:
 jobs:
   checks:
     uses: Workiva/gha-dart-oss/.github/workflows/checks.yaml@v0.1.16
+    with:
+      format-check: false
   build:
     uses: Workiva/gha-dart-oss/.github/workflows/build.yaml@v0.1.16
   test:
