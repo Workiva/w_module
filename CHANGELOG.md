@@ -1,3 +1,8 @@
+## Unreleased
+
+- **Maintenance:** Upgrade to Dart 3.13. Raise the minimum SDK constraint to
+  `>=3.13.0 <4.0.0`.
+
 ## [3.0.11](https://github.com/Workiva/w_module/compare/3.0.9...3.0.11)
 
 _February 24, 2026_

@@ -1151,7 +1151,7 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
         _transition = null;
       }
       _didUnloadController.add(this);
-    } on ModuleUnloadCanceledException catch (error, _) {
+    } on ModuleUnloadCanceledException catch (_) {
       // In the event of a cancellation, rethrow the exception and allow the
       // caller (either unload() or onWillDispose()) to handle it.
       rethrow;
