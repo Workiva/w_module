@@ -51,7 +51,7 @@ class TestLifecycleModule extends LifecycleModule {
   String get disposableTypeName => 'TestLifecycleModule';
 
   late Iterable<StreamSubscription<LifecycleModule?>>
-      _eventListStreamSubscriptions;
+  _eventListStreamSubscriptions;
 
   Duration? onLoadDelay;
 
@@ -77,34 +77,50 @@ class TestLifecycleModule extends LifecycleModule {
     eventList = [];
     mockShouldUnload = true;
 
-    var getEventListAdder =
-        (String label) => (LifecycleModule? _) => eventList?.add(label);
+    var getEventListAdder = (String label) =>
+        (LifecycleModule? _) => eventList?.add(label);
     var onErrorHandler = (Object error) {};
 
     _eventListStreamSubscriptions = [
       // Parent module events:
       willLoad.listen(getEventListAdder('willLoad'), onError: onErrorHandler),
       didLoad.listen(getEventListAdder('didLoad'), onError: onErrorHandler),
-      willUnload.listen(getEventListAdder('willUnload'),
-          onError: onErrorHandler),
+      willUnload.listen(
+        getEventListAdder('willUnload'),
+        onError: onErrorHandler,
+      ),
       didUnload.listen(getEventListAdder('didUnload'), onError: onErrorHandler),
-      willSuspend.listen(getEventListAdder('willSuspend'),
-          onError: onErrorHandler),
-      didSuspend.listen(getEventListAdder('didSuspend'),
-          onError: onErrorHandler),
-      willResume.listen(getEventListAdder('willResume'),
-          onError: onErrorHandler),
+      willSuspend.listen(
+        getEventListAdder('willSuspend'),
+        onError: onErrorHandler,
+      ),
+      didSuspend.listen(
+        getEventListAdder('didSuspend'),
+        onError: onErrorHandler,
+      ),
+      willResume.listen(
+        getEventListAdder('willResume'),
+        onError: onErrorHandler,
+      ),
       didResume.listen(getEventListAdder('didResume'), onError: onErrorHandler),
 
       // Child module events:
-      willLoadChildModule.listen(getEventListAdder('willLoadChildModule'),
-          onError: onErrorHandler),
-      didLoadChildModule.listen(getEventListAdder('didLoadChildModule'),
-          onError: onErrorHandler),
-      willUnloadChildModule.listen(getEventListAdder('willUnloadChildModule'),
-          onError: onErrorHandler),
-      didUnloadChildModule.listen(getEventListAdder('didUnloadChildModule'),
-          onError: onErrorHandler),
+      willLoadChildModule.listen(
+        getEventListAdder('willLoadChildModule'),
+        onError: onErrorHandler,
+      ),
+      didLoadChildModule.listen(
+        getEventListAdder('didLoadChildModule'),
+        onError: onErrorHandler,
+      ),
+      willUnloadChildModule.listen(
+        getEventListAdder('willUnloadChildModule'),
+        onError: onErrorHandler,
+      ),
+      didUnloadChildModule.listen(
+        getEventListAdder('didUnloadChildModule'),
+        onError: onErrorHandler,
+      ),
     ];
   }
 
@@ -125,8 +141,7 @@ class TestLifecycleModule extends LifecycleModule {
     Map<String, dynamic> tags = const {},
     // ignore: invalid_override_different_default_values_named
     List<Reference> references = const [],
-  }) =>
-      super.specifyFirstUsefulState(tags: tags, references: references);
+  }) => super.specifyFirstUsefulState(tags: tags, references: references);
 
   // Overriding without re-applying the @protected annotation allows us to call
   // specifyStartupTiming in our tests below.
@@ -256,8 +271,11 @@ class TestLifecycleModule extends LifecycleModule {
 
   /// Cancels subscriptions to the [TestLifecycleModule] lifecycle events.
   Future<Null> tearDown() async {
-    await Future.wait(_eventListStreamSubscriptions
-        .map((StreamSubscription sub) => sub.cancel()));
+    await Future.wait(
+      _eventListStreamSubscriptions.map(
+        (StreamSubscription sub) => sub.cancel(),
+      ),
+    );
   }
 }
 
@@ -338,7 +356,9 @@ Future<Null> gotoState(LifecycleModule module, LifecycleState state) async {
 }
 
 Future<Null> executeStateTransition(
-    LifecycleModule module, LifecycleState state) {
+  LifecycleModule module,
+  LifecycleState state,
+) {
   switch (state) {
     case LifecycleState.loading:
       return module.load();
@@ -412,7 +432,9 @@ void runTests(bool runSpanTests) {
     });
 
     void testInvalidTransitions(
-        LifecycleState state, List<LifecycleState> invalidStates) {
+      LifecycleState state,
+      List<LifecycleState> invalidStates,
+    ) {
       invalidStates.forEach((fromState) {
         test('should throw StateError when state is $fromState', () async {
           await gotoState(module, fromState);
@@ -440,22 +462,27 @@ void runTests(bool runSpanTests) {
 
       test('should emit lifecycle log events', () async {
         expect(
-            Logger.root.onRecord,
-            emitsInOrder([
-              logRecord(level: Level.FINEST, message: equals('willLoad')),
-              logRecord(level: Level.FINEST, message: equals('didLoad')),
-            ]));
+          Logger.root.onRecord,
+          emitsInOrder([
+            logRecord(level: Level.FINEST, message: equals('willLoad')),
+            logRecord(level: Level.FINEST, message: equals('didLoad')),
+          ]),
+        );
 
         await module.load();
       });
 
       if (runSpanTests) {
         test('should record a span', () async {
-          subs.add(getTestTracer().onSpanFinish.listen(expectAsync1((span) {
-            expect(span.operationName, 'TestLifecycleModule.load');
-            expect(span.tags!['custom.load.tag'], 'somevalue');
-            expect(span.tags!['error'], isNull);
-          })));
+          subs.add(
+            getTestTracer().onSpanFinish.listen(
+              expectAsync1((span) {
+                expect(span.operationName, 'TestLifecycleModule.load');
+                expect(span.tags!['custom.load.tag'], 'somevalue');
+                expect(span.tags!['error'], isNull);
+              }),
+            ),
+          );
 
           await module.load();
         });
@@ -467,13 +494,17 @@ void runTests(bool runSpanTests) {
           setUp(() async {
             final Completer<DateTime> startTimeCompleter = Completer();
 
-            subs.add(getTestTracer()
-                .onSpanFinish
-                .where(
-                    (span) => span.operationName == 'TestLifecycleModule.load')
-                .listen(expectAsync1((span) {
-              startTimeCompleter.complete(span.startTime);
-            })));
+            subs.add(
+              getTestTracer().onSpanFinish
+                  .where(
+                    (span) => span.operationName == 'TestLifecycleModule.load',
+                  )
+                  .listen(
+                    expectAsync1((span) {
+                      startTimeCompleter.complete(span.startTime);
+                    }),
+                  ),
+            );
 
             await module.load();
 
@@ -488,21 +519,33 @@ void runTests(bool runSpanTests) {
 
           void specifyTimingTest(
             StartupTimingType specifier,
-            void specifyDelegate(
-                {Map<String, String> tags, List<Reference> references}),
+            void specifyDelegate({
+              Map<String, String> tags,
+              List<Reference> references,
+            }),
           ) {
-            subs.add(getTestTracer()
-                .onSpanFinish
-                .where((span) =>
-                    span.operationName ==
-                    'TestLifecycleModule.${specifier.operationName}')
-                .listen(expectAsync1((span) {
-              expect(span.startTime, startTime);
-              expect(span.tags, containsPair('custom.tag', 'custom value'));
-              expect(span.references!.length, 2);
-              expect(span.references!.map((ref) => ref.referencedContext),
-                  contains(parentSpan.context));
-            })));
+            subs.add(
+              getTestTracer().onSpanFinish
+                  .where(
+                    (span) =>
+                        span.operationName ==
+                        'TestLifecycleModule.${specifier.operationName}',
+                  )
+                  .listen(
+                    expectAsync1((span) {
+                      expect(span.startTime, startTime);
+                      expect(
+                        span.tags,
+                        containsPair('custom.tag', 'custom value'),
+                      );
+                      expect(span.references!.length, 2);
+                      expect(
+                        span.references!.map((ref) => ref.referencedContext),
+                        contains(parentSpan.context),
+                      );
+                    }),
+                  ),
+            );
 
             specifyDelegate(
               tags: {'custom.tag': 'custom value'},
@@ -510,26 +553,26 @@ void runTests(bool runSpanTests) {
             );
           }
 
-          [
-            StartupTimingType.firstUseful,
-          ].forEach((specifier) {
+          [StartupTimingType.firstUseful].forEach((specifier) {
             test('specifyStartupTiming for ${specifier.operationName}', () {
-              specifyTimingTest(
-                specifier,
-                ({Map<String, dynamic>? tags, List<Reference>? references}) {
-                  module.specifyStartupTiming(
-                    specifier,
-                    tags: tags ?? const {},
-                    references: references ?? const [],
-                  );
-                },
-              );
+              specifyTimingTest(specifier, ({
+                Map<String, dynamic>? tags,
+                List<Reference>? references,
+              }) {
+                module.specifyStartupTiming(
+                  specifier,
+                  tags: tags ?? const {},
+                  references: references ?? const [],
+                );
+              });
             });
           });
 
           test('shorthand for firstUseful timing', () {
             specifyTimingTest(
-                StartupTimingType.firstUseful, module.specifyFirstUsefulState);
+              StartupTimingType.firstUseful,
+              module.specifyFirstUsefulState,
+            );
           });
         });
 
@@ -546,57 +589,71 @@ void runTests(bool runSpanTests) {
 
         test('should return and log that error', () {
           expect(
-              Logger.root.onRecord,
-              emitsThrough(
-                logRecord(level: Level.SEVERE, message: contains('onLoad')),
-              ));
+            Logger.root.onRecord,
+            emitsThrough(
+              logRecord(level: Level.SEVERE, message: contains('onLoad')),
+            ),
+          );
           expect(module.load(), throwsA(same(module.onLoadError)));
         });
 
         test('should add that error to didLoad stream', () {
-          module.didLoad.listen((LifecycleModule _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(module.onLoadError));
-            expect(stackTrace, isNotNull);
-          }));
+          module.didLoad.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(module.onLoadError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
           expect(module.load(), throwsA(same(module.onLoadError)));
         });
 
         if (runSpanTests) {
           test('should add the `error` span tag', () async {
-            subs.add(getTestTracer().onSpanFinish.listen(expectAsync1((span) {
-              expect(span.operationName, 'TestLifecycleModule.load');
-              expect(span.tags!['error'], true);
-            })));
+            subs.add(
+              getTestTracer().onSpanFinish.listen(
+                expectAsync1((span) {
+                  expect(span.operationName, 'TestLifecycleModule.load');
+                  expect(span.tags!['error'], true);
+                }),
+              ),
+            );
 
             expect(module.load(), throwsA(same(module.onLoadError)));
           });
         }
 
-        test('should not repeatedly emit that error for subsequent transitions',
-            () async {
-          Completer done = Completer();
-          // ignore: unawaited_futures
-          done.future.then(expectAsync1((_) {}));
+        test(
+          'should not repeatedly emit that error for subsequent transitions',
+          () async {
+            Completer done = Completer();
+            // ignore: unawaited_futures
+            done.future.then(expectAsync1((_) {}));
 
-          module.didLoad.listen((_) {},
+            module.didLoad.listen(
+              (_) {},
               onError: expectAsync2((Error error, StackTrace stackTrace) async {
-            try {
-              await module.unload().then(done.complete);
-            } catch (e) {
-              fail('Expected unload to succeed, got $e');
-            }
-          }));
-          expect(module.load(), throwsA(same(module.onLoadError)));
-        });
+                try {
+                  await module.unload().then(done.complete);
+                } catch (e) {
+                  fail('Expected unload to succeed, got $e');
+                }
+              }),
+            );
+            expect(module.load(), throwsA(same(module.onLoadError)));
+          },
+        );
 
         test('can still be disposed', () {
           final completer = Completer();
           completer.future.then(expectAsync1((_) {}));
 
-          module.didLoad.listen((_) {}, onError: (_) async {
-            await module.dispose().then(completer.complete);
-          });
+          module.didLoad.listen(
+            (_) {},
+            onError: (_) async {
+              await module.dispose().then(completer.complete);
+            },
+          );
 
           expect(module.load(), throwsA(same(module.onLoadError)));
         });
@@ -623,15 +680,17 @@ void runTests(bool runSpanTests) {
         expect(future1, same(future2));
       });
 
-      test('should return new future if load is called after module has loaded',
-          () async {
-        await gotoState(module, LifecycleState.loading);
-        var future1 = module.load();
-        await future1;
-        var future2 = module.load();
+      test(
+        'should return new future if load is called after module has loaded',
+        () async {
+          await gotoState(module, LifecycleState.loading);
+          var future1 = module.load();
+          await future1;
+          var future2 = module.load();
 
-        expect(future1, isNot(same(future2)));
-      });
+          expect(future1, isNot(same(future2)));
+        },
+      );
 
       test('should only load once if it is already loading', () async {
         var future = module.load();
@@ -644,17 +703,19 @@ void runTests(bool runSpanTests) {
       test('should warn if it is already loading', () async {
         await gotoState(module, LifecycleState.loading);
         expect(
-            Logger.root.onRecord,
-            emits(
-                logRecord(level: Level.CONFIG, message: contains('loading'))));
+          Logger.root.onRecord,
+          emits(logRecord(level: Level.CONFIG, message: contains('loading'))),
+        );
 
         await module.load();
       });
 
       test('should warn if it was already loaded', () async {
         await module.load();
-        expect(Logger.root.onRecord,
-            emits(logRecord(level: Level.CONFIG, message: contains('loaded'))));
+        expect(
+          Logger.root.onRecord,
+          emits(logRecord(level: Level.CONFIG, message: contains('loaded'))),
+        );
 
         await module.load();
       });
@@ -664,7 +725,7 @@ void runTests(bool runSpanTests) {
         LifecycleState.suspended,
         LifecycleState.resuming,
         LifecycleState.unloading,
-        LifecycleState.unloaded
+        LifecycleState.unloaded,
       ]);
     });
 
@@ -677,21 +738,25 @@ void runTests(bool runSpanTests) {
         'onDispose',
       ];
 
-      test('should dispatch events and call onShouldUnload and onUnload',
-          () async {
-        await gotoState(module, LifecycleState.loaded);
-        module.eventList?.clear();
+      test(
+        'should dispatch events and call onShouldUnload and onUnload',
+        () async {
+          await gotoState(module, LifecycleState.loaded);
+          module.eventList?.clear();
 
-        await module.unload();
-        expect(module.eventList, equals(expectedUnloadEvents));
-      });
+          await module.unload();
+          expect(module.eventList, equals(expectedUnloadEvents));
+        },
+      );
 
       test('should unload after loading completes', () async {
         await gotoState(module, LifecycleState.loading);
         module.eventList?.clear();
         await module.unload();
-        expect(module.eventList,
-            ['willLoad', 'onLoad', 'didLoad']..addAll(expectedUnloadEvents));
+        expect(
+          module.eventList,
+          ['willLoad', 'onLoad', 'didLoad']..addAll(expectedUnloadEvents),
+        );
       });
 
       test('should unload after suspending completes', () async {
@@ -699,9 +764,10 @@ void runTests(bool runSpanTests) {
         module.eventList?.clear();
         await module.unload();
         expect(
-            module.eventList,
-            ['willSuspend', 'onSuspend', 'didSuspend']
-              ..addAll(expectedUnloadEvents));
+          module.eventList,
+          ['willSuspend', 'onSuspend', 'didSuspend']
+            ..addAll(expectedUnloadEvents),
+        );
       });
 
       test('should unload after resuming completes', () async {
@@ -709,19 +775,20 @@ void runTests(bool runSpanTests) {
         module.eventList?.clear();
         await module.unload();
         expect(
-            module.eventList,
-            ['willResume', 'onResume', 'didResume']
-              ..addAll(expectedUnloadEvents));
+          module.eventList,
+          ['willResume', 'onResume', 'didResume']..addAll(expectedUnloadEvents),
+        );
       });
 
       test('should emit lifecycle log events', () async {
         await gotoState(module, LifecycleState.loaded);
         expect(
-            Logger.root.onRecord,
-            emitsInOrder([
-              logRecord(level: Level.FINEST, message: equals('willUnload')),
-              logRecord(level: Level.FINEST, message: equals('didUnload')),
-            ]));
+          Logger.root.onRecord,
+          emitsInOrder([
+            logRecord(level: Level.FINEST, message: equals('willUnload')),
+            logRecord(level: Level.FINEST, message: equals('didUnload')),
+          ]),
+        );
 
         await module.unload();
       });
@@ -736,19 +803,22 @@ void runTests(bool runSpanTests) {
 
         test('should return and log that error', () {
           expect(
-              Logger.root.onRecord,
-              emitsThrough(
-                logRecord(level: Level.SEVERE, message: contains('onUnload')),
-              ));
+            Logger.root.onRecord,
+            emitsThrough(
+              logRecord(level: Level.SEVERE, message: contains('onUnload')),
+            ),
+          );
           expect(module.unload, throwsA(same(testError)));
         });
 
         test('should add that error to didUnload stream', () {
-          module.didUnload.listen((LifecycleModule _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(module.onUnloadError));
-            expect(stackTrace, isNotNull);
-          }));
+          module.didUnload.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(module.onUnloadError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
           expect(module.unload(), throwsA(same(module.onUnloadError)));
         });
 
@@ -756,9 +826,12 @@ void runTests(bool runSpanTests) {
           final completer = Completer();
           completer.future.then(expectAsync1((_) {}));
 
-          module.didUnload.listen((_) {}, onError: (_) async {
-            await module.dispose().then(completer.complete);
-          });
+          module.didUnload.listen(
+            (_) {},
+            onError: (_) async {
+              await module.dispose().then(completer.complete);
+            },
+          );
 
           expect(module.unload(), throwsA(same(module.onUnloadError)));
         });
@@ -809,9 +882,7 @@ void runTests(bool runSpanTests) {
         expect(future1, same(future2));
       });
 
-      test(
-          'should return new future if unload is called after module has unloaded',
-          () async {
+      test('should return new future if unload is called after module has unloaded', () async {
         await gotoState(module, LifecycleState.unloading);
         var future1 = module.unload();
         await future1;
@@ -833,60 +904,62 @@ void runTests(bool runSpanTests) {
       test('should warn if it is already unloading', () async {
         await gotoState(module, LifecycleState.unloading);
         expect(
-            Logger.root.onRecord,
-            emits(logRecord(
-                level: Level.CONFIG, message: contains('unloading'))));
+          Logger.root.onRecord,
+          emits(logRecord(level: Level.CONFIG, message: contains('unloading'))),
+        );
         await module.unload();
       });
 
       test('should warn if it was already unloaded', () async {
         await gotoState(module, LifecycleState.unloaded);
         expect(
-            Logger.root.onRecord,
-            emits(
-                logRecord(level: Level.CONFIG, message: contains('unloaded'))));
+          Logger.root.onRecord,
+          emits(logRecord(level: Level.CONFIG, message: contains('unloaded'))),
+        );
         await module.unload();
-      });
-
-      test('should throw an exception if shouldUnload completes false',
-          () async {
-        await module.load();
-        module.eventList?.clear();
-        module.mockShouldUnload = false;
-        var error;
-        try {
-          await module.unload();
-        } on ModuleUnloadCanceledException catch (e) {
-          error = e;
-        }
-        expect(error, isNotNull);
-        expect(error.message, equals(shouldUnloadError));
-        expect(module.eventList, equals(['onShouldUnload']));
-        expect(module.isLoaded, isTrue);
-      });
-
-      test('should succeed on second attempt if shouldUnload completes true',
-          () async {
-        await module.load();
-        module.eventList?.clear();
-        module.mockShouldUnload = false;
-        var error;
-        try {
-          await module.unload();
-        } on ModuleUnloadCanceledException catch (e) {
-          error = e;
-        }
-        expect(error, isNotNull);
-        expect(module.isLoaded, isTrue);
-
-        module.mockShouldUnload = true;
-        await module.unload();
-        expect(module.isUnloaded, isTrue);
       });
 
       test(
-          'should not dispatch willUnload or didUnload if shouldUnload completes false',
-          () async {
+        'should throw an exception if shouldUnload completes false',
+        () async {
+          await module.load();
+          module.eventList?.clear();
+          module.mockShouldUnload = false;
+          var error;
+          try {
+            await module.unload();
+          } on ModuleUnloadCanceledException catch (e) {
+            error = e;
+          }
+          expect(error, isNotNull);
+          expect(error.message, equals(shouldUnloadError));
+          expect(module.eventList, equals(['onShouldUnload']));
+          expect(module.isLoaded, isTrue);
+        },
+      );
+
+      test(
+        'should succeed on second attempt if shouldUnload completes true',
+        () async {
+          await module.load();
+          module.eventList?.clear();
+          module.mockShouldUnload = false;
+          var error;
+          try {
+            await module.unload();
+          } on ModuleUnloadCanceledException catch (e) {
+            error = e;
+          }
+          expect(error, isNotNull);
+          expect(module.isLoaded, isTrue);
+
+          module.mockShouldUnload = true;
+          await module.unload();
+          expect(module.isUnloaded, isTrue);
+        },
+      );
+
+      test('should not dispatch willUnload or didUnload if shouldUnload completes false', () async {
         module.willUnload.listen(expectAsync1((_) {}, count: 0));
         module.didUnload.listen(expectAsync1((_) {}, count: 0));
         await module.load();
@@ -898,8 +971,9 @@ void runTests(bool runSpanTests) {
         expect(module.isLoaded, isTrue);
       });
 
-      testInvalidTransitions(
-          LifecycleState.unloading, [LifecycleState.instantiated]);
+      testInvalidTransitions(LifecycleState.unloading, [
+        LifecycleState.instantiated,
+      ]);
     });
 
     group('suspend', () {
@@ -916,8 +990,10 @@ void runTests(bool runSpanTests) {
         await gotoState(module, LifecycleState.loading);
         module.eventList?.clear();
         await module.suspend();
-        expect(module.eventList,
-            ['willLoad', 'onLoad', 'didLoad']..addAll(expectedSuspendEvents));
+        expect(
+          module.eventList,
+          ['willLoad', 'onLoad', 'didLoad']..addAll(expectedSuspendEvents),
+        );
       });
 
       test('should suspend after resuming completes', () async {
@@ -925,19 +1001,21 @@ void runTests(bool runSpanTests) {
         module.eventList?.clear();
         await module.suspend();
         expect(
-            module.eventList,
-            ['willResume', 'onResume', 'didResume']
-              ..addAll(expectedSuspendEvents));
+          module.eventList,
+          ['willResume', 'onResume', 'didResume']
+            ..addAll(expectedSuspendEvents),
+        );
       });
 
       test('should emit lifecycle log events', () async {
         await gotoState(module, LifecycleState.loaded);
         expect(
-            Logger.root.onRecord,
-            emitsInOrder([
-              logRecord(level: Level.FINEST, message: equals('willSuspend')),
-              logRecord(level: Level.FINEST, message: equals('didSuspend')),
-            ]));
+          Logger.root.onRecord,
+          emitsInOrder([
+            logRecord(level: Level.FINEST, message: equals('willSuspend')),
+            logRecord(level: Level.FINEST, message: equals('didSuspend')),
+          ]),
+        );
 
         await module.suspend();
       });
@@ -945,13 +1023,17 @@ void runTests(bool runSpanTests) {
       if (runSpanTests) {
         test('should record a span', () async {
           await gotoState(module, LifecycleState.loaded);
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where(
-                  (span) => span.operationName == 'TestLifecycleModule.suspend')
-              .listen(expectAsync1((span) {
-            expect(span.tags!['custom.suspend.tag'], 'somevalue');
-          })));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where(
+                  (span) => span.operationName == 'TestLifecycleModule.suspend',
+                )
+                .listen(
+                  expectAsync1((span) {
+                    expect(span.tags!['custom.suspend.tag'], 'somevalue');
+                  }),
+                ),
+          );
 
           await module.suspend();
         });
@@ -962,9 +1044,7 @@ void runTests(bool runSpanTests) {
           expect(module.activeSpan, isNull);
         });
 
-        test(
-            'if a transition is in progress should wait to start this until that finishes',
-            () async {
+        test('if a transition is in progress should wait to start this until that finishes', () async {
           await gotoState(module, LifecycleState.suspended);
 
           Completer<Span> suspendCompleter = Completer();
@@ -974,7 +1054,9 @@ void runTests(bool runSpanTests) {
           // So we need to ignore the first suspend's span to get the correct timestamps
           bool foundFirstSuspend = false;
 
-          subs.add(getTestTracer().onSpanFinish.listen(expectAsync1((span) {
+          subs.add(
+            getTestTracer().onSpanFinish.listen(
+              expectAsync1((span) {
                 if (span.operationName == 'TestLifecycleModule.suspend') {
                   expect(span.tags!['custom.suspend.tag'], 'somevalue');
                   if (foundFirstSuspend) {
@@ -987,9 +1069,12 @@ void runTests(bool runSpanTests) {
                   resumeCompleter.complete(span);
                 } else {
                   fail(
-                      'The only transitions in this test should be load, suspend, and resume');
+                    'The only transitions in this test should be load, suspend, and resume',
+                  );
                 }
-              }, count: 3)));
+              }, count: 3),
+            ),
+          );
 
           // ignore: unawaited_futures
           module.resume();
@@ -1004,8 +1089,10 @@ void runTests(bool runSpanTests) {
           final resumeEnd = resumeSpan.startTime!.add(resumeSpan.duration!);
 
           // checks that resume ended before or at the same time the suspend started
-          expect(resumeEnd.compareTo(suspendSpan.startTime!),
-              lessThanOrEqualTo(0));
+          expect(
+            resumeEnd.compareTo(suspendSpan.startTime!),
+            lessThanOrEqualTo(0),
+          );
         });
       }
 
@@ -1017,61 +1104,76 @@ void runTests(bool runSpanTests) {
 
         test('should return and log that error', () {
           expect(
-              Logger.root.onRecord,
-              emitsThrough(
-                logRecord(level: Level.SEVERE, message: contains('onSuspend')),
-              ));
+            Logger.root.onRecord,
+            emitsThrough(
+              logRecord(level: Level.SEVERE, message: contains('onSuspend')),
+            ),
+          );
           expect(module.suspend(), throwsA(same(testError)));
         });
 
         test('should add that error to didSuspend stream', () {
-          module.didSuspend.listen((LifecycleModule _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(module.onSuspendError));
-            expect(stackTrace, isNotNull);
-          }));
+          module.didSuspend.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(module.onSuspendError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
           expect(module.suspend(), throwsA(same(module.onSuspendError)));
         });
 
         if (runSpanTests) {
           test('should add the `error` span tag', () async {
             await gotoState(module, LifecycleState.loaded);
-            subs.add(getTestTracer()
-                .onSpanFinish
-                .where((span) =>
-                    span.operationName == 'TestLifecycleModule.suspend')
-                .listen(expectAsync1((span) {
-              expect(span.tags!['error'], true);
-            })));
+            subs.add(
+              getTestTracer().onSpanFinish
+                  .where(
+                    (span) =>
+                        span.operationName == 'TestLifecycleModule.suspend',
+                  )
+                  .listen(
+                    expectAsync1((span) {
+                      expect(span.tags!['error'], true);
+                    }),
+                  ),
+            );
 
             expect(module.suspend(), throwsA(same(module.onSuspendError)));
           });
         }
 
-        test('should not repeatedly emit that error for subsequent transitions',
-            () async {
-          Completer done = Completer();
-          // ignore: unawaited_futures
-          done.future.then(expectAsync1((_) {}));
+        test(
+          'should not repeatedly emit that error for subsequent transitions',
+          () async {
+            Completer done = Completer();
+            // ignore: unawaited_futures
+            done.future.then(expectAsync1((_) {}));
 
-          module.didSuspend.listen((_) {},
+            module.didSuspend.listen(
+              (_) {},
               onError: expectAsync2((Error error, StackTrace stackTrace) async {
-            try {
-              await module.unload().then(done.complete);
-            } catch (e) {
-              fail('Expected unload to succeed, got $e');
-            }
-          }));
-          expect(module.suspend(), throwsA(same(module.onSuspendError)));
-        });
+                try {
+                  await module.unload().then(done.complete);
+                } catch (e) {
+                  fail('Expected unload to succeed, got $e');
+                }
+              }),
+            );
+            expect(module.suspend(), throwsA(same(module.onSuspendError)));
+          },
+        );
 
         test('can still be disposed', () {
           final completer = Completer();
           completer.future.then(expectAsync1((_) {}));
 
-          module.didSuspend.listen((_) {}, onError: (_) async {
-            await module.dispose().then(completer.complete);
-          });
+          module.didSuspend.listen(
+            (_) {},
+            onError: (_) async {
+              await module.dispose().then(completer.complete);
+            },
+          );
 
           expect(module.suspend(), throwsA(same(module.onSuspendError)));
         });
@@ -1102,17 +1204,17 @@ void runTests(bool runSpanTests) {
         expectInLifecycleState(module, LifecycleState.suspended);
       });
 
-      test('should return pending future if it is already suspending',
-          () async {
-        await gotoState(module, LifecycleState.suspending);
-        var future1 = module.suspend();
-        var future2 = module.suspend();
-        expect(future1, same(future2));
-      });
-
       test(
-          'should return new future if suspend is called after module has suspended',
-          () async {
+        'should return pending future if it is already suspending',
+        () async {
+          await gotoState(module, LifecycleState.suspending);
+          var future1 = module.suspend();
+          var future2 = module.suspend();
+          expect(future1, same(future2));
+        },
+      );
+
+      test('should return new future if suspend is called after module has suspended', () async {
         await gotoState(module, LifecycleState.suspending);
         var future1 = module.suspend();
         await future1;
@@ -1134,9 +1236,11 @@ void runTests(bool runSpanTests) {
       test('should warn if it is already suspending', () async {
         await gotoState(module, LifecycleState.suspending);
         expect(
-            Logger.root.onRecord,
-            emits(logRecord(
-                level: Level.CONFIG, message: contains('suspending'))));
+          Logger.root.onRecord,
+          emits(
+            logRecord(level: Level.CONFIG, message: contains('suspending')),
+          ),
+        );
 
         await module.suspend();
       });
@@ -1144,9 +1248,9 @@ void runTests(bool runSpanTests) {
       test('should warn if it is already suspended', () async {
         await gotoState(module, LifecycleState.suspended);
         expect(
-            Logger.root.onRecord,
-            emits(logRecord(
-                level: Level.CONFIG, message: contains('suspended'))));
+          Logger.root.onRecord,
+          emits(logRecord(level: Level.CONFIG, message: contains('suspended'))),
+        );
 
         await module.suspend();
       });
@@ -1154,7 +1258,7 @@ void runTests(bool runSpanTests) {
       testInvalidTransitions(LifecycleState.suspending, [
         LifecycleState.instantiated,
         LifecycleState.unloading,
-        LifecycleState.unloaded
+        LifecycleState.unloaded,
       ]);
     });
 
@@ -1173,19 +1277,21 @@ void runTests(bool runSpanTests) {
         module.eventList?.clear();
         await module.resume();
         expect(
-            module.eventList,
-            ['willSuspend', 'onSuspend', 'didSuspend']
-              ..addAll(expectedResumeEvents));
+          module.eventList,
+          ['willSuspend', 'onSuspend', 'didSuspend']
+            ..addAll(expectedResumeEvents),
+        );
       });
 
       test('should emit lifecycle log events', () async {
         await gotoState(module, LifecycleState.suspended);
         expect(
-            Logger.root.onRecord,
-            emitsInOrder([
-              logRecord(level: Level.FINEST, message: equals('willResume')),
-              logRecord(level: Level.FINEST, message: equals('didResume')),
-            ]));
+          Logger.root.onRecord,
+          emitsInOrder([
+            logRecord(level: Level.FINEST, message: equals('willResume')),
+            logRecord(level: Level.FINEST, message: equals('didResume')),
+          ]),
+        );
 
         await module.resume();
       });
@@ -1194,13 +1300,17 @@ void runTests(bool runSpanTests) {
         test('should record a span', () async {
           await gotoState(module, LifecycleState.suspended);
 
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where(
-                  (span) => span.operationName == 'TestLifecycleModule.resume')
-              .listen(expectAsync1((span) {
-            expect(span.tags!['custom.resume.tag'], 'somevalue');
-          })));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where(
+                  (span) => span.operationName == 'TestLifecycleModule.resume',
+                )
+                .listen(
+                  expectAsync1((span) {
+                    expect(span.tags!['custom.resume.tag'], 'somevalue');
+                  }),
+                ),
+          );
 
           await module.resume();
         });
@@ -1235,13 +1345,17 @@ void runTests(bool runSpanTests) {
         test('should record a span', () async {
           await gotoState(module, LifecycleState.suspended);
 
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where(
-                  (span) => span.operationName == 'TestLifecycleModule.resume')
-              .listen(expectAsync1((span) {
-            expect(span.tags!['custom.resume.tag'], 'somevalue');
-          })));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where(
+                  (span) => span.operationName == 'TestLifecycleModule.resume',
+                )
+                .listen(
+                  expectAsync1((span) {
+                    expect(span.tags!['custom.resume.tag'], 'somevalue');
+                  }),
+                ),
+          );
 
           await module.resume();
         });
@@ -1252,15 +1366,15 @@ void runTests(bool runSpanTests) {
           expect(module.activeSpan, isNull);
         });
 
-        test(
-            'if a transition is in progress should wait to start this until that finishes',
-            () async {
+        test('if a transition is in progress should wait to start this until that finishes', () async {
           await gotoState(module, LifecycleState.loaded);
 
           Completer<Span> suspendCompleter = Completer();
           Completer<Span> resumeCompleter = Completer();
 
-          subs.add(getTestTracer().onSpanFinish.listen(expectAsync1((span) {
+          subs.add(
+            getTestTracer().onSpanFinish.listen(
+              expectAsync1((span) {
                 if (span.operationName == 'TestLifecycleModule.suspend') {
                   expect(span.tags!['custom.suspend.tag'], 'somevalue');
                   suspendCompleter.complete(span);
@@ -1271,9 +1385,12 @@ void runTests(bool runSpanTests) {
                   // Do nothing; this is just to handle the third expected span
                 } else {
                   fail(
-                      'The only transitions in this test should be load, suspend, and resume');
+                    'The only transitions in this test should be load, suspend, and resume',
+                  );
                 }
-              }, count: 3)));
+              }, count: 3),
+            ),
+          );
 
           // ignore: unawaited_futures
           module.suspend();
@@ -1288,8 +1405,10 @@ void runTests(bool runSpanTests) {
           final suspendEnd = suspendSpan.startTime!.add(suspendSpan.duration!);
 
           // checks that suspend ended before or at the same time the resume started
-          expect(suspendEnd.compareTo(resumeSpan.startTime!),
-              lessThanOrEqualTo(0));
+          expect(
+            suspendEnd.compareTo(resumeSpan.startTime!),
+            lessThanOrEqualTo(0),
+          );
         });
       }
 
@@ -1301,60 +1420,75 @@ void runTests(bool runSpanTests) {
 
         test('should return and log that error', () {
           expect(
-              Logger.root.onRecord,
-              emitsThrough(
-                logRecord(level: Level.SEVERE, message: contains('onResume')),
-              ));
+            Logger.root.onRecord,
+            emitsThrough(
+              logRecord(level: Level.SEVERE, message: contains('onResume')),
+            ),
+          );
           expect(module.resume(), throwsA(same(module.onResumeError)));
         });
 
         test('should add that error to didResume stream', () {
-          module.didResume.listen((LifecycleModule _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(module.onResumeError));
-            expect(stackTrace, isNotNull);
-          }));
+          module.didResume.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(module.onResumeError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
           expect(module.resume(), throwsA(same(module.onResumeError)));
         });
 
         if (runSpanTests) {
           test('should add the `error` span tag', () async {
-            subs.add(getTestTracer()
-                .onSpanFinish
-                .where((span) =>
-                    span.operationName == 'TestLifecycleModule.resume')
-                .listen(expectAsync1((span) {
-              expect(span.tags!['error'], true);
-            })));
+            subs.add(
+              getTestTracer().onSpanFinish
+                  .where(
+                    (span) =>
+                        span.operationName == 'TestLifecycleModule.resume',
+                  )
+                  .listen(
+                    expectAsync1((span) {
+                      expect(span.tags!['error'], true);
+                    }),
+                  ),
+            );
 
             expect(module.resume(), throwsA(same(module.onResumeError)));
           });
         }
 
-        test('should not repeatedly emit that error for subsequent transitions',
-            () async {
-          Completer done = Completer();
-          // ignore: unawaited_futures
-          done.future.then(expectAsync1((_) {}));
+        test(
+          'should not repeatedly emit that error for subsequent transitions',
+          () async {
+            Completer done = Completer();
+            // ignore: unawaited_futures
+            done.future.then(expectAsync1((_) {}));
 
-          module.didResume.listen((_) {},
+            module.didResume.listen(
+              (_) {},
               onError: expectAsync2((Error error, StackTrace stackTrace) async {
-            try {
-              await module.unload().then(done.complete);
-            } catch (e) {
-              fail('Expected unload to succeed, got $e');
-            }
-          }));
-          expect(module.resume(), throwsA(same(module.onResumeError)));
-        });
+                try {
+                  await module.unload().then(done.complete);
+                } catch (e) {
+                  fail('Expected unload to succeed, got $e');
+                }
+              }),
+            );
+            expect(module.resume(), throwsA(same(module.onResumeError)));
+          },
+        );
 
         test('can still be disposed', () {
           final completer = Completer();
           completer.future.then(expectAsync1((_) {}));
 
-          module.didResume.listen((_) {}, onError: (_) async {
-            await module.dispose().then(completer.complete);
-          });
+          module.didResume.listen(
+            (_) {},
+            onError: (_) async {
+              await module.dispose().then(completer.complete);
+            },
+          );
 
           expect(module.resume(), throwsA(same(module.onResumeError)));
         });
@@ -1393,15 +1527,16 @@ void runTests(bool runSpanTests) {
       });
 
       test(
-          'should return new future if resume is called after module has resumed',
-          () async {
-        await gotoState(module, LifecycleState.resuming);
-        var future1 = module.resume();
-        await future1;
-        var future2 = module.resume();
+        'should return new future if resume is called after module has resumed',
+        () async {
+          await gotoState(module, LifecycleState.resuming);
+          var future1 = module.resume();
+          await future1;
+          var future2 = module.resume();
 
-        expect(future1, isNot(same(future2)));
-      });
+          expect(future1, isNot(same(future2)));
+        },
+      );
 
       test('should only resume once if it is already resuming', () async {
         await gotoState(module, LifecycleState.suspended);
@@ -1420,17 +1555,19 @@ void runTests(bool runSpanTests) {
         module.resume();
 
         expect(
-            Logger.root.onRecord,
-            emits(
-                logRecord(level: Level.CONFIG, message: contains('resuming'))));
+          Logger.root.onRecord,
+          emits(logRecord(level: Level.CONFIG, message: contains('resuming'))),
+        );
 
         await module.resume();
       });
 
       test('should warn if it is already loaded', () async {
         await gotoState(module, LifecycleState.loaded);
-        expect(Logger.root.onRecord,
-            emits(logRecord(level: Level.CONFIG, message: contains('loaded'))));
+        expect(
+          Logger.root.onRecord,
+          emits(logRecord(level: Level.CONFIG, message: contains('loaded'))),
+        );
 
         await module.resume();
       });
@@ -1439,7 +1576,7 @@ void runTests(bool runSpanTests) {
         LifecycleState.instantiated,
         LifecycleState.loading,
         LifecycleState.unloading,
-        LifecycleState.unloaded
+        LifecycleState.unloaded,
       ]);
     });
 
@@ -1459,29 +1596,31 @@ void runTests(bool runSpanTests) {
         expect(module.isDisposed, isTrue);
       });
 
-      test('should render all API methods unusable as soon as it is requested',
-          () async {
-        final completer = Completer<Null>();
-        // ignore: unawaited_futures
-        module.awaitBeforeDispose(completer.future);
+      test(
+        'should render all API methods unusable as soon as it is requested',
+        () async {
+          final completer = Completer<Null>();
+          // ignore: unawaited_futures
+          module.awaitBeforeDispose(completer.future);
 
-        // ignore: unawaited_futures
-        module.dispose();
-        await Future(() {});
-        expect(module.isOrWillBeDisposed, isTrue);
-        expect(module.isDisposed, isFalse);
+          // ignore: unawaited_futures
+          module.dispose();
+          await Future(() {});
+          expect(module.isOrWillBeDisposed, isTrue);
+          expect(module.isDisposed, isFalse);
 
-        final invalidAfterDisposalMatcher = allOf(
-          throwsStateError,
-          throwsA(predicate((dynamic e) => e.toString().contains('dispos'))),
-        );
+          final invalidAfterDisposalMatcher = allOf(
+            throwsStateError,
+            throwsA(predicate((dynamic e) => e.toString().contains('dispos'))),
+          );
 
-        expect(module.load(), invalidAfterDisposalMatcher);
-        expect(module.loadChildModule(null), invalidAfterDisposalMatcher);
-        expect(module.resume(), invalidAfterDisposalMatcher);
-        expect(module.suspend(), invalidAfterDisposalMatcher);
-        expect(module.unload(), invalidAfterDisposalMatcher);
-      });
+          expect(module.load(), invalidAfterDisposalMatcher);
+          expect(module.loadChildModule(null), invalidAfterDisposalMatcher);
+          expect(module.resume(), invalidAfterDisposalMatcher);
+          expect(module.suspend(), invalidAfterDisposalMatcher);
+          expect(module.unload(), invalidAfterDisposalMatcher);
+        },
+      );
 
       group('from instantiated state', () {
         setUp(() async {
@@ -1501,8 +1640,10 @@ void runTests(bool runSpanTests) {
         });
       });
 
-      void testDisposalFromLoadedState(LifecycleState state,
-          [List<String> expectedPreUnloadStates = const []]) {
+      void testDisposalFromLoadedState(
+        LifecycleState state, [
+        List<String> expectedPreUnloadStates = const [],
+      ]) {
         TestLifecycleModule? childModule;
 
         for (final withChild in [false, true]) {
@@ -1575,8 +1716,9 @@ void runTests(bool runSpanTests) {
                 if (withChild) {
                   expect(childModule!.isDisposed, isTrue);
                   expect(
-                      childModule!.eventList,
-                      containsAllInOrder([]
+                    childModule!.eventList,
+                    containsAllInOrder(
+                      []
                         ..addAll([
                           'onShouldUnload',
                           'onShouldUnload',
@@ -1584,7 +1726,9 @@ void runTests(bool runSpanTests) {
                           'onUnload',
                           'didUnload',
                         ])
-                        ..addAll(expectedDisposalStates)));
+                        ..addAll(expectedDisposalStates),
+                    ),
+                  );
                 }
               });
 
@@ -1595,37 +1739,47 @@ void runTests(bool runSpanTests) {
                       : module.mockShouldUnload = false;
                 });
 
-                test('should dispose despite the unload being canceled',
-                    () async {
-                  expectInLifecycleState(module, state);
-                  await module.dispose();
-                  expect(module.isDisposed, isTrue);
-                  expect(
-                      module.eventList,
-                      equals([]
-                        ..addAll(expectedPreUnloadStates)
-                        ..addAll(['onShouldUnload'])
-                        ..addAll(expectedDisposalStates)));
-
-                  if (withChild) {
-                    expect(childModule!.isDisposed, isTrue);
-                    expect(
-                        childModule!.eventList,
-                        containsAllInOrder([]
-                          ..addAll(['onShouldUnload', 'onShouldUnload'])
-                          ..addAll(expectedDisposalStates)));
-                  }
-                });
-
                 test(
-                    'should warn that the unload was canceled but that disposal will continue',
-                    () async {
+                  'should dispose despite the unload being canceled',
+                  () async {
+                    expectInLifecycleState(module, state);
+                    await module.dispose();
+                    expect(module.isDisposed, isTrue);
+                    expect(
+                      module.eventList,
+                      equals(
+                        []
+                          ..addAll(expectedPreUnloadStates)
+                          ..addAll(['onShouldUnload'])
+                          ..addAll(expectedDisposalStates),
+                      ),
+                    );
+
+                    if (withChild) {
+                      expect(childModule!.isDisposed, isTrue);
+                      expect(
+                        childModule!.eventList,
+                        containsAllInOrder(
+                          []
+                            ..addAll(['onShouldUnload', 'onShouldUnload'])
+                            ..addAll(expectedDisposalStates),
+                        ),
+                      );
+                    }
+                  },
+                );
+
+                test('should warn that the unload was canceled but that disposal will continue', () async {
                   expect(
                     Logger.root.onRecord,
-                    emitsThrough(logRecord(
+                    emitsThrough(
+                      logRecord(
                         level: Level.WARNING,
                         message: contains(
-                            '.dispose() was called but Module "${module.name}" canceled'))),
+                          '.dispose() was called but Module "${module.name}" canceled',
+                        ),
+                      ),
+                    ),
                   );
                   expectInLifecycleState(module, state);
                   await module.dispose();
@@ -1643,7 +1797,9 @@ void runTests(bool runSpanTests) {
                   expect(module.didUnload.first, throwsA(same(testError)));
                   if (withChild) {
                     expect(
-                        childModule!.didUnload.first, throwsA(same(testError)));
+                      childModule!.didUnload.first,
+                      throwsA(same(testError)),
+                    );
                   }
                   expectInLifecycleState(module, state);
                   await module.dispose();
@@ -1670,27 +1826,31 @@ void runTests(bool runSpanTests) {
                   if (withChild) {
                     expect(childModule!.isDisposed, isTrue);
                     expect(
-                        childModule!.eventList,
-                        containsAllInOrder([]
+                      childModule!.eventList,
+                      containsAllInOrder(
+                        []
                           ..addAll([
                             'onShouldUnload',
                             'onShouldUnload',
-                            'willUnload'
+                            'willUnload',
                           ])
-                          ..addAll(expectedDisposalStates)));
+                          ..addAll(expectedDisposalStates),
+                      ),
+                    );
                   }
                 });
 
-                test(
-                    'should warn that the unload failed but that disposal will continue',
-                    () async {
+                test('should warn that the unload failed but that disposal will continue', () async {
                   expect(
                     Logger.root.onRecord,
-                    emitsThrough(logRecord(
-                      level: Level.WARNING,
-                      message: contains(
-                          '.dispose() was called but Module "${module.name}" threw'),
-                    )),
+                    emitsThrough(
+                      logRecord(
+                        level: Level.WARNING,
+                        message: contains(
+                          '.dispose() was called but Module "${module.name}" threw',
+                        ),
+                      ),
+                    ),
                   );
                   expectInLifecycleState(module, state);
                   await module.dispose();
@@ -1701,14 +1861,23 @@ void runTests(bool runSpanTests) {
         }
       }
 
-      testDisposalFromLoadedState(
-          LifecycleState.loading, ['willLoad', 'onLoad', 'didLoad']);
+      testDisposalFromLoadedState(LifecycleState.loading, [
+        'willLoad',
+        'onLoad',
+        'didLoad',
+      ]);
       testDisposalFromLoadedState(LifecycleState.loaded);
-      testDisposalFromLoadedState(LifecycleState.suspending,
-          ['willSuspend', 'onSuspend', 'didSuspend']);
+      testDisposalFromLoadedState(LifecycleState.suspending, [
+        'willSuspend',
+        'onSuspend',
+        'didSuspend',
+      ]);
       testDisposalFromLoadedState(LifecycleState.suspended);
-      testDisposalFromLoadedState(
-          LifecycleState.resuming, ['willResume', 'onResume', 'didResume']);
+      testDisposalFromLoadedState(LifecycleState.resuming, [
+        'willResume',
+        'onResume',
+        'didResume',
+      ]);
       testDisposalFromLoadedState(LifecycleState.unloading);
     });
   }, timeout: Timeout(Duration(seconds: 2)));
@@ -1724,16 +1893,21 @@ void runTests(bool runSpanTests) {
       childModule = TestLifecycleModule(name: 'child');
 
       if (runSpanTests) {
-        subs.add(getTestTracer()
-            .onSpanFinish
-            .where((span) => span.operationName == 'parent.load')
-            .listen(expectAsync1((span) {
-          expect(parentSpanContext, isNull,
-              reason:
-                  'parentSpanContext should only be set once because the parent module should only be loaded once.');
+        subs.add(
+          getTestTracer().onSpanFinish
+              .where((span) => span.operationName == 'parent.load')
+              .listen(
+                expectAsync1((span) {
+                  expect(
+                    parentSpanContext,
+                    isNull,
+                    reason: 'parentSpanContext should only be set once because the parent module should only be loaded once.',
+                  );
 
-          parentSpanContext = span.context;
-        })));
+                  parentSpanContext = span.context;
+                }),
+              ),
+        );
       }
 
       await parentModule.load();
@@ -1752,82 +1926,98 @@ void runTests(bool runSpanTests) {
         parentModule.eventList?.clear();
         await parentModule.loadChildModule(childModule);
         expect(
-            parentModule.eventList,
-            equals([
-              'onWillLoadChildModule',
-              'willLoadChildModule',
-              'onDidLoadChildModule',
-              'didLoadChildModule'
-            ]));
-        expect(
-            childModule.eventList, equals(['willLoad', 'onLoad', 'didLoad']));
-      });
-
-      test('followed by parent unload causes child to dispose and never load',
-          () async {
-        parentModule.eventList?.clear();
-        final load = parentModule.loadChildModule(childModule);
-
-        await parentModule.unload();
-        await load;
-
-        expect(
           parentModule.eventList,
           equals([
             'onWillLoadChildModule',
-            'onShouldUnload',
-            'willUnload',
-            'onUnload',
-            'didUnload',
-            'onDispose'
+            'willLoadChildModule',
+            'onDidLoadChildModule',
+            'didLoadChildModule',
           ]),
         );
-
-        expect(childModule.eventList, equals(['onDispose']));
+        expect(
+          childModule.eventList,
+          equals(['willLoad', 'onLoad', 'didLoad']),
+        );
       });
+
+      test(
+        'followed by parent unload causes child to dispose and never load',
+        () async {
+          parentModule.eventList?.clear();
+          final load = parentModule.loadChildModule(childModule);
+
+          await parentModule.unload();
+          await load;
+
+          expect(
+            parentModule.eventList,
+            equals([
+              'onWillLoadChildModule',
+              'onShouldUnload',
+              'willUnload',
+              'onUnload',
+              'didUnload',
+              'onDispose',
+            ]),
+          );
+
+          expect(childModule.eventList, equals(['onDispose']));
+        },
+      );
 
       test('should emit lifecycle log events', () async {
         expect(
-            Logger.root.onRecord,
-            emitsInOrder([
-              logRecord(
-                level: Level.FINEST,
-                message: equals('willLoadChildModule'),
-                loggerName:
-                    equals('w_module.LifecycleModule:${parentModule.name}'),
+          Logger.root.onRecord,
+          emitsInOrder([
+            logRecord(
+              level: Level.FINEST,
+              message: equals('willLoadChildModule'),
+              loggerName: equals(
+                'w_module.LifecycleModule:${parentModule.name}',
               ),
-              logRecord(
-                level: Level.FINEST,
-                message: equals('willLoad'),
-                loggerName:
-                    equals('w_module.LifecycleModule:${childModule.name}'),
+            ),
+            logRecord(
+              level: Level.FINEST,
+              message: equals('willLoad'),
+              loggerName: equals(
+                'w_module.LifecycleModule:${childModule.name}',
               ),
-              logRecord(
-                level: Level.FINEST,
-                message: equals('didLoad'),
-                loggerName:
-                    equals('w_module.LifecycleModule:${childModule.name}'),
+            ),
+            logRecord(
+              level: Level.FINEST,
+              message: equals('didLoad'),
+              loggerName: equals(
+                'w_module.LifecycleModule:${childModule.name}',
               ),
-              logRecord(
-                level: Level.FINEST,
-                message: equals('didLoadChildModule'),
-                loggerName:
-                    equals('w_module.LifecycleModule:${parentModule.name}'),
+            ),
+            logRecord(
+              level: Level.FINEST,
+              message: equals('didLoadChildModule'),
+              loggerName: equals(
+                'w_module.LifecycleModule:${parentModule.name}',
               ),
-            ]));
+            ),
+          ]),
+        );
 
         await parentModule.loadChildModule(childModule);
       });
 
       if (runSpanTests) {
         test('should record a span with `followsFrom` ref', () async {
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where((span) => span.operationName == 'child.load')
-              .listen(expectAsync1((span) {
-            expect(span.parentContext!.spanId, parentSpanContext!.spanId);
-            expect(span.tags!['custom.load.tag'], 'somevalue');
-          })));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'child.load')
+                .listen(
+                  expectAsync1((span) {
+                    expect(
+                      span.parentContext!.spanId,
+                      parentSpanContext!.spanId,
+                    );
+                    expect(span.tags!['custom.load.tag'], 'somevalue');
+                  }),
+                ),
+          );
 
           await parentModule.loadChildModule(childModule);
         });
@@ -1839,34 +2029,51 @@ void runTests(bool runSpanTests) {
         });
 
         test(
-            'should return the child error',
-            () => expect(parentModule.loadChildModule(childModule),
-                throwsA(same(childModule.onLoadError))));
+          'should return the child error',
+          () => expect(
+            parentModule.loadChildModule(childModule),
+            throwsA(same(childModule.onLoadError)),
+          ),
+        );
 
         test('should add that error to didLoadChildModule stream', () {
-          parentModule.didLoadChildModule.listen((LifecycleModule? _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(childModule.onLoadError));
-            expect(stackTrace, isNotNull);
-          }));
-          expect(parentModule.loadChildModule(childModule),
-              throwsA(same(childModule.onLoadError)));
+          parentModule.didLoadChildModule.listen(
+            (LifecycleModule? _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(childModule.onLoadError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
+          expect(
+            parentModule.loadChildModule(childModule),
+            throwsA(same(childModule.onLoadError)),
+          );
         });
 
         if (runSpanTests) {
-          test('should record a span with `followsFrom` ref and `error` tag',
-              () async {
-            subs.add(getTestTracer()
-                .onSpanFinish
-                .where((span) => span.operationName == 'child.load')
-                .listen(expectAsync1((span) {
-              expect(span.parentContext!.spanId, parentSpanContext!.spanId);
-              expect(span.tags!['error'], true);
-            })));
+          test(
+            'should record a span with `followsFrom` ref and `error` tag',
+            () async {
+              subs.add(
+                getTestTracer().onSpanFinish
+                    .where((span) => span.operationName == 'child.load')
+                    .listen(
+                      expectAsync1((span) {
+                        expect(
+                          span.parentContext!.spanId,
+                          parentSpanContext!.spanId,
+                        );
+                        expect(span.tags!['error'], true);
+                      }),
+                    ),
+              );
 
-            expect(parentModule.loadChildModule(childModule),
-                throwsA(same(childModule.onLoadError)));
-          });
+              expect(
+                parentModule.loadChildModule(childModule),
+                throwsA(same(childModule.onLoadError)),
+              );
+            },
+          );
         }
       });
 
@@ -1877,24 +2084,32 @@ void runTests(bool runSpanTests) {
 
         test('should return and log the parent error', () {
           expect(
-              Logger.root.onRecord,
-              emitsThrough(logRecord(
-                  level: Level.SEVERE,
-                  message: contains(
-                    'onDidLoadChildModule',
-                  ))));
-          expect(parentModule.loadChildModule(childModule),
-              throwsA(same(parentModule.onDidLoadChildModuleError)));
+            Logger.root.onRecord,
+            emitsThrough(
+              logRecord(
+                level: Level.SEVERE,
+                message: contains('onDidLoadChildModule'),
+              ),
+            ),
+          );
+          expect(
+            parentModule.loadChildModule(childModule),
+            throwsA(same(parentModule.onDidLoadChildModuleError)),
+          );
         });
 
         test('should add that error to didLoadChildModule stream', () {
-          parentModule.didLoadChildModule.listen((LifecycleModule? _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(parentModule.onDidLoadChildModuleError));
-            expect(stackTrace, isNotNull);
-          }));
-          expect(parentModule.loadChildModule(childModule),
-              throwsA(same(parentModule.onDidLoadChildModuleError)));
+          parentModule.didLoadChildModule.listen(
+            (LifecycleModule? _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(parentModule.onDidLoadChildModuleError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
+          expect(
+            parentModule.loadChildModule(childModule),
+            throwsA(same(parentModule.onDidLoadChildModuleError)),
+          );
         });
       });
 
@@ -1906,11 +2121,12 @@ void runTests(bool runSpanTests) {
         test('should return and log the parent error', () {
           expect(
             Logger.root.onRecord,
-            emitsThrough(logRecord(
+            emitsThrough(
+              logRecord(
                 level: Level.SEVERE,
-                message: contains(
-                  'onWillLoadChildModule',
-                ))),
+                message: contains('onWillLoadChildModule'),
+              ),
+            ),
           );
           expect(
             parentModule.loadChildModule(childModule),
@@ -1919,13 +2135,17 @@ void runTests(bool runSpanTests) {
         });
 
         test('should add that error to willLoadChildModule stream', () {
-          parentModule.willLoadChildModule.listen((LifecycleModule? _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(parentModule.onWillLoadChildModuleError));
-            expect(stackTrace, isNotNull);
-          }));
-          expect(parentModule.loadChildModule(childModule),
-              throwsA(same(parentModule.onWillLoadChildModuleError)));
+          parentModule.willLoadChildModule.listen(
+            (LifecycleModule? _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(parentModule.onWillLoadChildModuleError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
+          expect(
+            parentModule.loadChildModule(childModule),
+            throwsA(same(parentModule.onWillLoadChildModuleError)),
+          );
         });
       });
     });
@@ -1948,8 +2168,10 @@ void runTests(bool runSpanTests) {
       await parentModule.loadChildModule(childModuleB);
       await Future(() {});
       expect(parentModule.childModules, isA<Iterable<LifecycleModule>>());
-      expect(parentModule.childModules.toList(),
-          equals([childModule, childModuleB]));
+      expect(
+        parentModule.childModules.toList(),
+        equals([childModule, childModuleB]),
+      );
 
       await childModuleB.tearDown();
     });
@@ -1959,12 +2181,15 @@ void runTests(bool runSpanTests) {
 
       setUp(() async {
         if (runSpanTests) {
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where((span) => span.operationName == 'parent.suspend')
-              .listen(expectAsync1((span) {
-            parentSuspendContext = span.context;
-          })));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'parent.suspend')
+                .listen(
+                  expectAsync1((span) {
+                    parentSuspendContext = span.context;
+                  }),
+                ),
+          );
         }
 
         await parentModule.loadChildModule(childModule);
@@ -1978,30 +2203,41 @@ void runTests(bool runSpanTests) {
         parentModule.eventList?.clear();
         childModule.eventList?.clear();
         await parentModule.suspend();
-        expect(parentModule.eventList,
-            equals(['willSuspend', 'onSuspend', 'didSuspend']));
-        expect(childModule.eventList,
-            equals(['willSuspend', 'onSuspend', 'didSuspend']));
+        expect(
+          parentModule.eventList,
+          equals(['willSuspend', 'onSuspend', 'didSuspend']),
+        );
+        expect(
+          childModule.eventList,
+          equals(['willSuspend', 'onSuspend', 'didSuspend']),
+        );
       });
 
       if (runSpanTests) {
         test('child module suspends should record spans', () async {
           Completer<Span> childSpanCompleter = Completer();
 
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where((span) => span.operationName == 'child.suspend')
-              .listen(expectAsync1((span) {
-            childSpanCompleter.complete(span);
-          })));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'child.suspend')
+                .listen(
+                  expectAsync1((span) {
+                    childSpanCompleter.complete(span);
+                  }),
+                ),
+          );
 
           parentModule.eventList?.clear();
           childModule.eventList?.clear();
           await parentModule.suspend();
-          expect(parentModule.eventList,
-              equals(['willSuspend', 'onSuspend', 'didSuspend']));
-          expect(childModule.eventList,
-              equals(['willSuspend', 'onSuspend', 'didSuspend']));
+          expect(
+            parentModule.eventList,
+            equals(['willSuspend', 'onSuspend', 'didSuspend']),
+          );
+          expect(
+            childModule.eventList,
+            equals(['willSuspend', 'onSuspend', 'didSuspend']),
+          );
 
           final span = await childSpanCompleter.future;
           await Future(() {}); // wait for parent to finish suspending
@@ -2026,18 +2262,23 @@ void runTests(bool runSpanTests) {
         test('child module suspends should record spans', () async {
           Completer<Span> childSpanCompleter = Completer();
 
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where((span) => span.operationName == 'child.suspend')
-              .listen(expectAsync1(childSpanCompleter.complete)));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'child.suspend')
+                .listen(expectAsync1(childSpanCompleter.complete)),
+          );
 
           parentModule.eventList?.clear();
           childModule.eventList?.clear();
           await parentModule.suspend();
-          expect(parentModule.eventList,
-              equals(['willSuspend', 'onSuspend', 'didSuspend']));
-          expect(childModule.eventList,
-              equals(['willSuspend', 'onSuspend', 'didSuspend']));
+          expect(
+            parentModule.eventList,
+            equals(['willSuspend', 'onSuspend', 'didSuspend']),
+          );
+          expect(
+            childModule.eventList,
+            equals(['willSuspend', 'onSuspend', 'didSuspend']),
+          );
 
           final span = await childSpanCompleter.future;
           await Future(() {}); // wait for parent to finish suspending
@@ -2053,28 +2294,38 @@ void runTests(bool runSpanTests) {
           childModule.onSuspendError = testError;
         });
 
-        test('should return the child error',
-            () => expect(parentModule.suspend(), throwsA(same(testError))));
+        test(
+          'should return the child error',
+          () => expect(parentModule.suspend(), throwsA(same(testError))),
+        );
 
         test('should add the child error to didSuspend stream', () {
-          parentModule.didSuspend.listen((LifecycleModule _) {},
-              onError: expectAsync1((Error error) =>
-                  expect(error, same(childModule.onSuspendError))));
-          expect(parentModule.suspend(),
-              throwsA(same(childModule.onSuspendError)));
+          parentModule.didSuspend.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync1(
+              (Error error) => expect(error, same(childModule.onSuspendError)),
+            ),
+          );
+          expect(
+            parentModule.suspend(),
+            throwsA(same(childModule.onSuspendError)),
+          );
         });
 
         if (runSpanTests) {
           test('should add `error` span tag and `followsFrom` ref', () async {
             Completer<Span> childSpanCompleter = Completer();
 
-            subs.add(getTestTracer()
-                .onSpanFinish
-                .where((span) => span.operationName == 'child.suspend')
-                .listen(expectAsync1(childSpanCompleter.complete)));
+            subs.add(
+              getTestTracer().onSpanFinish
+                  .where((span) => span.operationName == 'child.suspend')
+                  .listen(expectAsync1(childSpanCompleter.complete)),
+            );
 
-            expect(parentModule.suspend(),
-                throwsA(same(childModule.onSuspendError)));
+            expect(
+              parentModule.suspend(),
+              throwsA(same(childModule.onSuspendError)),
+            );
 
             final span = await childSpanCompleter.future;
             await Future(() {}); // wait for parent to finish suspending
@@ -2101,12 +2352,15 @@ void runTests(bool runSpanTests) {
 
       setUp(() async {
         if (runSpanTests) {
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where((span) => span.operationName == 'parent.resume')
-              .listen(expectAsync1((span) {
-            parentResumeContext = span.context;
-          })));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'parent.resume')
+                .listen(
+                  expectAsync1((span) {
+                    parentResumeContext = span.context;
+                  }),
+                ),
+          );
         }
 
         await parentModule.loadChildModule(childModule);
@@ -2121,28 +2375,37 @@ void runTests(bool runSpanTests) {
         parentModule.eventList?.clear();
         childModule.eventList?.clear();
         await parentModule.resume();
-        expect(parentModule.eventList,
-            equals(['willResume', 'onResume', 'didResume']));
-        expect(childModule.eventList,
-            equals(['willResume', 'onResume', 'didResume']));
+        expect(
+          parentModule.eventList,
+          equals(['willResume', 'onResume', 'didResume']),
+        );
+        expect(
+          childModule.eventList,
+          equals(['willResume', 'onResume', 'didResume']),
+        );
       });
 
       if (runSpanTests) {
         test('child module resumes should record spans', () async {
           Completer<Span> childSpanCompleter = Completer();
 
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where((span) => span.operationName == 'child.resume')
-              .listen(expectAsync1(childSpanCompleter.complete)));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'child.resume')
+                .listen(expectAsync1(childSpanCompleter.complete)),
+          );
 
           parentModule.eventList?.clear();
           childModule.eventList?.clear();
           await parentModule.resume();
-          expect(parentModule.eventList,
-              equals(['willResume', 'onResume', 'didResume']));
-          expect(childModule.eventList,
-              equals(['willResume', 'onResume', 'didResume']));
+          expect(
+            parentModule.eventList,
+            equals(['willResume', 'onResume', 'didResume']),
+          );
+          expect(
+            childModule.eventList,
+            equals(['willResume', 'onResume', 'didResume']),
+          );
 
           final span = await childSpanCompleter.future;
           await Future(() {}); // wait for parent to finish resuming
@@ -2158,28 +2421,38 @@ void runTests(bool runSpanTests) {
           childModule.onResumeError = testError;
         });
 
-        test('should return the child error',
-            () => expect(parentModule.resume(), throwsA(same(testError))));
+        test(
+          'should return the child error',
+          () => expect(parentModule.resume(), throwsA(same(testError))),
+        );
 
         test('should add the child error to didResume stream', () {
-          parentModule.didResume.listen((LifecycleModule _) {},
-              onError: expectAsync1((Error error) =>
-                  expect(error, same(childModule.onResumeError))));
+          parentModule.didResume.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync1(
+              (Error error) => expect(error, same(childModule.onResumeError)),
+            ),
+          );
           expect(
-              parentModule.resume(), throwsA(same(childModule.onResumeError)));
+            parentModule.resume(),
+            throwsA(same(childModule.onResumeError)),
+          );
         });
 
         if (runSpanTests) {
           test('should add `error` span tag and `followsFrom` ref', () async {
             Completer<Span> childSpanCompleter = Completer();
 
-            subs.add(getTestTracer()
-                .onSpanFinish
-                .where((span) => span.operationName == 'child.resume')
-                .listen(expectAsync1(childSpanCompleter.complete)));
+            subs.add(
+              getTestTracer().onSpanFinish
+                  .where((span) => span.operationName == 'child.resume')
+                  .listen(expectAsync1(childSpanCompleter.complete)),
+            );
 
-            expect(parentModule.resume(),
-                throwsA(same(childModule.onResumeError)));
+            expect(
+              parentModule.resume(),
+              throwsA(same(childModule.onResumeError)),
+            );
 
             final span = await childSpanCompleter.future;
             await Future(() {}); // wait for parent to finish resuming
@@ -2206,12 +2479,15 @@ void runTests(bool runSpanTests) {
 
       setUp(() async {
         if (runSpanTests) {
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where((span) => span.operationName == 'parent.unload')
-              .listen(expectAsync1((span) {
-            parentUnloadContext = span.context;
-          })));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'parent.unload')
+                .listen(
+                  expectAsync1((span) {
+                    parentUnloadContext = span.context;
+                  }),
+                ),
+          );
         }
       });
 
@@ -2225,28 +2501,30 @@ void runTests(bool runSpanTests) {
         childModule.eventList?.clear();
         await parentModule.unload();
         expect(
-            parentModule.eventList,
-            equals([
-              'onShouldUnload',
-              'willUnload',
-              'onWillUnloadChildModule',
-              'willUnloadChildModule',
-              'onDidUnloadChildModule',
-              'didUnloadChildModule',
-              'onUnload',
-              'didUnload',
-              'onDispose',
-            ]));
+          parentModule.eventList,
+          equals([
+            'onShouldUnload',
+            'willUnload',
+            'onWillUnloadChildModule',
+            'willUnloadChildModule',
+            'onDidUnloadChildModule',
+            'didUnloadChildModule',
+            'onUnload',
+            'didUnload',
+            'onDispose',
+          ]),
+        );
         expect(
-            childModule.eventList,
-            equals([
-              'onShouldUnload',
-              'onShouldUnload',
-              'willUnload',
-              'onUnload',
-              'didUnload',
-              'onDispose',
-            ]));
+          childModule.eventList,
+          equals([
+            'onShouldUnload',
+            'onShouldUnload',
+            'willUnload',
+            'onUnload',
+            'didUnload',
+            'onDispose',
+          ]),
+        );
       });
 
       if (runSpanTests) {
@@ -2255,10 +2533,11 @@ void runTests(bool runSpanTests) {
 
           Completer<Span> childSpanCompleter = Completer();
 
-          subs.add(getTestTracer()
-              .onSpanFinish
-              .where((span) => span.operationName == 'child.unload')
-              .listen(expectAsync1(childSpanCompleter.complete)));
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'child.unload')
+                .listen(expectAsync1(childSpanCompleter.complete)),
+          );
 
           await parentModule.unload();
 
@@ -2279,39 +2558,45 @@ void runTests(bool runSpanTests) {
       test('should emit lifecycle log events', () async {
         await parentModule.loadChildModule(childModule);
         expect(
-            Logger.root.onRecord,
-            emitsInOrder([
-              logRecord(
-                level: Level.FINEST,
-                message: equals('willUnload'),
-                loggerName:
-                    equals('w_module.LifecycleModule:${parentModule.name}'),
+          Logger.root.onRecord,
+          emitsInOrder([
+            logRecord(
+              level: Level.FINEST,
+              message: equals('willUnload'),
+              loggerName: equals(
+                'w_module.LifecycleModule:${parentModule.name}',
               ),
-              logRecord(
-                level: Level.FINEST,
-                message: equals('willUnload'),
-                loggerName:
-                    equals('w_module.LifecycleModule:${childModule.name}'),
+            ),
+            logRecord(
+              level: Level.FINEST,
+              message: equals('willUnload'),
+              loggerName: equals(
+                'w_module.LifecycleModule:${childModule.name}',
               ),
-              logRecord(
-                level: Level.FINEST,
-                message: equals('willUnloadChildModule'),
-                loggerName:
-                    equals('w_module.LifecycleModule:${parentModule.name}'),
+            ),
+            logRecord(
+              level: Level.FINEST,
+              message: equals('willUnloadChildModule'),
+              loggerName: equals(
+                'w_module.LifecycleModule:${parentModule.name}',
               ),
-              logRecord(
-                level: Level.FINEST,
-                message: equals('didUnload'),
-                loggerName:
-                    equals('w_module.LifecycleModule:${childModule.name}'),
+            ),
+            logRecord(
+              level: Level.FINEST,
+              message: equals('didUnload'),
+              loggerName: equals(
+                'w_module.LifecycleModule:${childModule.name}',
               ),
-              logRecord(
-                level: Level.FINEST,
-                message: equals('didUnloadChildModule'),
-                loggerName:
-                    equals('w_module.LifecycleModule:${parentModule.name}'),
+            ),
+            logRecord(
+              level: Level.FINEST,
+              message: equals('didUnloadChildModule'),
+              loggerName: equals(
+                'w_module.LifecycleModule:${parentModule.name}',
               ),
-            ]));
+            ),
+          ]),
+        );
 
         await parentModule.unload();
       });
@@ -2326,35 +2611,37 @@ void runTests(bool runSpanTests) {
           await childModule.willLoad.first;
           await parentModule.unload();
           expect(
-              parentModule.eventList,
-              equals([
-                'onWillLoadChildModule',
-                'willLoadChildModule',
-                'onShouldUnload',
-                'willUnload',
-                'onDidLoadChildModule',
-                'didLoadChildModule',
-                'onWillUnloadChildModule',
-                'willUnloadChildModule',
-                'onDidUnloadChildModule',
-                'didUnloadChildModule',
-                'onUnload',
-                'didUnload',
-                'onDispose',
-              ]));
+            parentModule.eventList,
+            equals([
+              'onWillLoadChildModule',
+              'willLoadChildModule',
+              'onShouldUnload',
+              'willUnload',
+              'onDidLoadChildModule',
+              'didLoadChildModule',
+              'onWillUnloadChildModule',
+              'willUnloadChildModule',
+              'onDidUnloadChildModule',
+              'didUnloadChildModule',
+              'onUnload',
+              'didUnload',
+              'onDispose',
+            ]),
+          );
           expect(
-              childModule.eventList,
-              equals([
-                'willLoad',
-                'onShouldUnload',
-                'onLoad',
-                'didLoad',
-                'onShouldUnload',
-                'willUnload',
-                'onUnload',
-                'didUnload',
-                'onDispose',
-              ]));
+            childModule.eventList,
+            equals([
+              'willLoad',
+              'onShouldUnload',
+              'onLoad',
+              'didLoad',
+              'onShouldUnload',
+              'willUnload',
+              'onUnload',
+              'didUnload',
+              'onDispose',
+            ]),
+          );
         });
 
         test('with a child with an onLoad that throws', () async {
@@ -2363,33 +2650,42 @@ void runTests(bool runSpanTests) {
           childModule.onLoadDelay = const Duration(milliseconds: 50);
           childModule.onLoadError = testError;
 
-          childModule.didLoad.listen((_) {},
-              onError: expectAsync1((dynamic error) {
-                expect(error, same(childModule.onLoadError));
-              }, count: 1));
-          parentModule.didLoadChildModule.listen((_) {},
-              onError: expectAsync1((dynamic error) {
-                expect(error, same(childModule.onLoadError));
-              }, count: 1));
+          childModule.didLoad.listen(
+            (_) {},
+            onError: expectAsync1((dynamic error) {
+              expect(error, same(childModule.onLoadError));
+            }, count: 1),
+          );
+          parentModule.didLoadChildModule.listen(
+            (_) {},
+            onError: expectAsync1((dynamic error) {
+              expect(error, same(childModule.onLoadError));
+            }, count: 1),
+          );
 
           // ignore: unawaited_futures
           parentModule
               .loadChildModule(childModule)
-              .catchError(expectAsync1((dynamic error) {
-            expect(error, same(childModule.onLoadError));
-          }));
+              .catchError(
+                expectAsync1((dynamic error) {
+                  expect(error, same(childModule.onLoadError));
+                }),
+              );
           await childModule.willLoad.first;
-          await parentModule.unload().catchError(expectAsync1((dynamic error) {
-            expect(error, same(childModule.onLoadError));
-          }));
+          await parentModule.unload().catchError(
+            expectAsync1((dynamic error) {
+              expect(error, same(childModule.onLoadError));
+            }),
+          );
           expect(
-              parentModule.eventList,
-              equals([
-                'onWillLoadChildModule',
-                'willLoadChildModule',
-                'onShouldUnload',
-                'willUnload',
-              ]));
+            parentModule.eventList,
+            equals([
+              'onWillLoadChildModule',
+              'willLoadChildModule',
+              'onShouldUnload',
+              'willUnload',
+            ]),
+          );
           expect(childModule.eventList, equals(['willLoad', 'onShouldUnload']));
         });
 
@@ -2401,19 +2697,22 @@ void runTests(bool runSpanTests) {
           // ignore: unawaited_futures
           parentModule
               .loadChildModule(childModule)
-              .catchError(expectAsync1((dynamic error) {
-            expect(error, same(parentModule.onWillLoadChildModuleError));
-          }));
+              .catchError(
+                expectAsync1((dynamic error) {
+                  expect(error, same(parentModule.onWillLoadChildModuleError));
+                }),
+              );
           await parentModule.unload();
           expect(
-              parentModule.eventList,
-              equals([
-                'onShouldUnload',
-                'willUnload',
-                'onUnload',
-                'didUnload',
-                'onDispose',
-              ]));
+            parentModule.eventList,
+            equals([
+              'onShouldUnload',
+              'willUnload',
+              'onUnload',
+              'didUnload',
+              'onDispose',
+            ]),
+          );
           expect(childModule.eventList, isEmpty);
         });
 
@@ -2425,21 +2724,23 @@ void runTests(bool runSpanTests) {
           maxChildUnloadDuration = Duration(milliseconds: 10);
 
           expect(
-              Logger.root.onRecord,
-              emitsThrough(
-                logRecord(
-                  level: Level.FINEST,
-                  message: contains('didUnloadChildModule'),
-                ),
-              ));
+            Logger.root.onRecord,
+            emitsThrough(
+              logRecord(
+                level: Level.FINEST,
+                message: contains('didUnloadChildModule'),
+              ),
+            ),
+          );
 
           var badChildModule = ModuleThatNeverUnloads();
           addTearDown(badChildModule._onUnload.complete);
           await parentModule.loadChildModule(childModule);
           await parentModule.loadChildModule(badChildModule);
-          await parentModule
-              .unload()
-              .timeout(Duration(milliseconds: 20), onTimeout: () {});
+          await parentModule.unload().timeout(
+            Duration(milliseconds: 20),
+            onTimeout: () {},
+          );
         });
       });
 
@@ -2450,28 +2751,37 @@ void runTests(bool runSpanTests) {
         });
 
         test(
-            'should return the child error',
-            () => expect(parentModule.unload(),
-                throwsA(same(childModule.onUnloadError))));
+          'should return the child error',
+          () => expect(
+            parentModule.unload(),
+            throwsA(same(childModule.onUnloadError)),
+          ),
+        );
 
         test('should add that error to didUnload stream', () {
-          parentModule.didUnload.listen((LifecycleModule _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(childModule.onUnloadError));
-            expect(stackTrace, isNotNull);
-          }));
+          parentModule.didUnload.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(childModule.onUnloadError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
           expect(
-              parentModule.unload(), throwsA(same(childModule.onUnloadError)));
+            parentModule.unload(),
+            throwsA(same(childModule.onUnloadError)),
+          );
         });
 
         test('should still unload other children', () async {
           var secondChildModule = TestLifecycleModule();
           await parentModule.loadChildModule(secondChildModule);
-          parentModule.didUnload.listen((LifecycleModule _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(childModule.onUnloadError));
-            expect(stackTrace, isNotNull);
-          }));
+          parentModule.didUnload.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(childModule.onUnloadError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
           try {
             await parentModule.unload();
           } catch (_) {}
@@ -2489,23 +2799,24 @@ void runTests(bool runSpanTests) {
           //
           expect(
             Logger.root.onRecord,
-            emitsThrough(logRecord(
-              level: Level.SEVERE,
-              message: contains('onWillUnloadChildModule'),
-            )),
+            emitsThrough(
+              logRecord(
+                level: Level.SEVERE,
+                message: contains('onWillUnloadChildModule'),
+              ),
+            ),
           );
-          expect(
-            parentModule.unload(),
-            completion(isNull),
-          );
+          expect(parentModule.unload(), completion(isNull));
         });
 
         test('should add that error to willUnloadChildModule stream', () {
-          parentModule.willUnloadChildModule.listen((LifecycleModule _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(parentModule.onWillUnloadChildModuleError));
-            expect(stackTrace, isNotNull);
-          }));
+          parentModule.willUnloadChildModule.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(parentModule.onWillUnloadChildModuleError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
           parentModule.unload();
         });
       });
@@ -2520,37 +2831,38 @@ void runTests(bool runSpanTests) {
           //
           expect(
             Logger.root.onRecord,
-            emitsThrough(logRecord(
-              level: Level.SEVERE,
-              message: contains('onDidUnloadChildModule'),
-            )),
+            emitsThrough(
+              logRecord(
+                level: Level.SEVERE,
+                message: contains('onDidUnloadChildModule'),
+              ),
+            ),
           );
-          expect(
-            parentModule.unload(),
-            completion(isNull),
-          );
+          expect(parentModule.unload(), completion(isNull));
         });
 
         test('should add that error to didUnloadChildModule stream', () {
-          parentModule.didUnloadChildModule.listen((LifecycleModule _) {},
-              onError: expectAsync2((Error error, StackTrace stackTrace) {
-            expect(error, same(parentModule.onDidUnloadChildModuleError));
-            expect(stackTrace, isNotNull);
-          }));
+          parentModule.didUnloadChildModule.listen(
+            (LifecycleModule _) {},
+            onError: expectAsync2((Error error, StackTrace stackTrace) {
+              expect(error, same(parentModule.onDidUnloadChildModuleError));
+              expect(stackTrace, isNotNull);
+            }),
+          );
           parentModule.unload();
         });
       });
     });
 
     test(
-        'unloaded child module should be removed from lifecycle of parent module',
-        () async {
-      await parentModule.loadChildModule(childModule);
-      parentModule.eventList?.clear();
-      childModule.eventList?.clear();
+      'unloaded child module should be removed from lifecycle of parent module',
+      () async {
+        await parentModule.loadChildModule(childModule);
+        parentModule.eventList?.clear();
+        childModule.eventList?.clear();
 
-      await childModule.unload();
-      expect(
+        await childModule.unload();
+        expect(
           childModule.eventList,
           equals([
             'onShouldUnload',
@@ -2558,21 +2870,23 @@ void runTests(bool runSpanTests) {
             'onUnload',
             'didUnload',
             'onDispose',
-          ]));
-      await Future(() {});
-      expect(
+          ]),
+        );
+        await Future(() {});
+        expect(
           parentModule.eventList,
           equals([
             'onWillUnloadChildModule',
             'willUnloadChildModule',
             'onDidUnloadChildModule',
-            'didUnloadChildModule'
-          ]));
-      parentModule.eventList?.clear();
-      childModule.eventList?.clear();
+            'didUnloadChildModule',
+          ]),
+        );
+        parentModule.eventList?.clear();
+        childModule.eventList?.clear();
 
-      await parentModule.unload();
-      expect(
+        await parentModule.unload();
+        expect(
           parentModule.eventList,
           equals([
             'onShouldUnload',
@@ -2580,9 +2894,11 @@ void runTests(bool runSpanTests) {
             'onUnload',
             'didUnload',
             'onDispose',
-          ]));
-      expect(childModule.eventList, equals([]));
-    });
+          ]),
+        );
+        expect(childModule.eventList, equals([]));
+      },
+    );
 
     test('shouldUnload should reject if a child module rejects', () async {
       childModule.mockShouldUnload = false;
@@ -2601,29 +2917,33 @@ void runTests(bool runSpanTests) {
       expect(childModule.eventList, equals(['onShouldUnload']));
     });
 
-    test('shouldUnload should return parent and child rejection messages',
-        () async {
-      parentModule.mockShouldUnload = false;
-      ShouldUnloadResult shouldUnloadRes = parentModule.shouldUnload();
-      expect(shouldUnloadRes.shouldUnload, equals(false));
-      expect(shouldUnloadRes.messages, equals([shouldUnloadError]));
+    test(
+      'shouldUnload should return parent and child rejection messages',
+      () async {
+        parentModule.mockShouldUnload = false;
+        ShouldUnloadResult shouldUnloadRes = parentModule.shouldUnload();
+        expect(shouldUnloadRes.shouldUnload, equals(false));
+        expect(shouldUnloadRes.messages, equals([shouldUnloadError]));
 
-      childModule.mockShouldUnload = false;
-      shouldUnloadRes = childModule.shouldUnload();
-      expect(shouldUnloadRes.shouldUnload, equals(false));
-      expect(shouldUnloadRes.messages, equals([shouldUnloadError]));
+        childModule.mockShouldUnload = false;
+        shouldUnloadRes = childModule.shouldUnload();
+        expect(shouldUnloadRes.shouldUnload, equals(false));
+        expect(shouldUnloadRes.messages, equals([shouldUnloadError]));
 
-      await parentModule.loadChildModule(childModule);
-      parentModule.eventList?.clear();
-      childModule.eventList?.clear();
+        await parentModule.loadChildModule(childModule);
+        parentModule.eventList?.clear();
+        childModule.eventList?.clear();
 
-      shouldUnloadRes = parentModule.shouldUnload();
-      expect(shouldUnloadRes.shouldUnload, equals(false));
-      expect(shouldUnloadRes.messages,
-          equals([shouldUnloadError, shouldUnloadError]));
-      expect(parentModule.eventList, equals(['onShouldUnload']));
-      expect(childModule.eventList, equals(['onShouldUnload']));
-    });
+        shouldUnloadRes = parentModule.shouldUnload();
+        expect(shouldUnloadRes.shouldUnload, equals(false));
+        expect(
+          shouldUnloadRes.messages,
+          equals([shouldUnloadError, shouldUnloadError]),
+        );
+        expect(parentModule.eventList, equals(['onShouldUnload']));
+        expect(childModule.eventList, equals(['onShouldUnload']));
+      },
+    );
   }, timeout: Timeout(Duration(seconds: 2)));
 
   group('without name with children', () {
@@ -2635,13 +2955,15 @@ void runTests(bool runSpanTests) {
       parentModule = UnnamedModule();
       childModule = TestLifecycleModule(name: 'child');
 
-      subs.add(getTestTracer()
-          .onSpanFinish
-          .where((span) => !span.operationName!.startsWith('child'))
-          .listen((span) {
-        fail(
-            'Only the child module should have spans. Found: ${span.tags!['module.name']}');
-      }));
+      subs.add(
+        getTestTracer().onSpanFinish
+            .where((span) => !span.operationName!.startsWith('child'))
+            .listen((span) {
+              fail(
+                'Only the child module should have spans. Found: ${span.tags!['module.name']}',
+              );
+            }),
+      );
 
       await parentModule.load();
     });
@@ -2655,94 +2977,118 @@ void runTests(bool runSpanTests) {
 
     if (runSpanTests) {
       test('should record a span for child when parent has no name', () async {
-        subs.add(getTestTracer()
-            .onSpanFinish
-            .where((span) => span.operationName == 'child.load')
-            .listen(expectAsync1((span) {
-          expect(span.parentContext, isNull);
-          expect(span.tags!['custom.load.tag'], 'somevalue');
-        })));
+        subs.add(
+          getTestTracer().onSpanFinish
+              .where((span) => span.operationName == 'child.load')
+              .listen(
+                expectAsync1((span) {
+                  expect(span.parentContext, isNull);
+                  expect(span.tags!['custom.load.tag'], 'somevalue');
+                }),
+              ),
+        );
 
         await parentModule.loadChildModule(childModule);
-      });
-
-      test('should record a span with `error` tag when parent has no name',
-          () async {
-        childModule.onLoadError = testError;
-
-        subs.add(getTestTracer()
-            .onSpanFinish
-            .where((span) => span.operationName == 'child.load')
-            .listen(expectAsync1((span) {
-          expect(span.parentContext, isNull);
-          expect(span.tags!['error'], true);
-        })));
-
-        expect(parentModule.loadChildModule(childModule),
-            throwsA(same(childModule.onLoadError)));
-      });
-
-      test('child module suspend should record spans when parent has no name',
-          () async {
-        await parentModule.loadChildModule(childModule);
-        subs.add(getTestTracer()
-            .onSpanFinish
-            .where((span) => span.operationName == 'child.suspend')
-            .listen(expectAsync1((span) {
-          expect(span.parentContext, isNull);
-          expect(span.tags!['custom.suspend.tag'], 'somevalue');
-        })));
-
-        await parentModule.suspend();
       });
 
       test(
-          'child module suspend throws should record a span with `error` tag and parent has no name',
-          () async {
+        'should record a span with `error` tag when parent has no name',
+        () async {
+          childModule.onLoadError = testError;
+
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'child.load')
+                .listen(
+                  expectAsync1((span) {
+                    expect(span.parentContext, isNull);
+                    expect(span.tags!['error'], true);
+                  }),
+                ),
+          );
+
+          expect(
+            parentModule.loadChildModule(childModule),
+            throwsA(same(childModule.onLoadError)),
+          );
+        },
+      );
+
+      test(
+        'child module suspend should record spans when parent has no name',
+        () async {
+          await parentModule.loadChildModule(childModule);
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'child.suspend')
+                .listen(
+                  expectAsync1((span) {
+                    expect(span.parentContext, isNull);
+                    expect(span.tags!['custom.suspend.tag'], 'somevalue');
+                  }),
+                ),
+          );
+
+          await parentModule.suspend();
+        },
+      );
+
+      test('child module suspend throws should record a span with `error` tag and parent has no name', () async {
         await parentModule.loadChildModule(childModule);
         childModule.onSuspendError = testError;
 
-        subs.add(getTestTracer()
-            .onSpanFinish
-            .where((span) => span.operationName == 'child.suspend')
-            .listen(expectAsync1((span) {
-          expect(span.parentContext, isNull);
-          expect(span.tags!['error'], true);
-        })));
+        subs.add(
+          getTestTracer().onSpanFinish
+              .where((span) => span.operationName == 'child.suspend')
+              .listen(
+                expectAsync1((span) {
+                  expect(span.parentContext, isNull);
+                  expect(span.tags!['error'], true);
+                }),
+              ),
+        );
 
         expect(
-            parentModule.suspend(), throwsA(same(childModule.onSuspendError)));
-      });
-
-      test('child module resume should record a span when parent has no name',
-          () async {
-        await parentModule.loadChildModule(childModule);
-
-        subs.add(getTestTracer()
-            .onSpanFinish
-            .where((span) => span.operationName == 'child.resume')
-            .listen(expectAsync1((span) {
-          expect(span.parentContext, isNull);
-          expect(span.tags!['custom.resume.tag'], 'somevalue');
-        })));
-
-        await gotoState(parentModule, LifecycleState.suspended);
-        await parentModule.resume();
+          parentModule.suspend(),
+          throwsA(same(childModule.onSuspendError)),
+        );
       });
 
       test(
-          'child module resume should record a span with `error` tag and parent has no name',
-          () async {
+        'child module resume should record a span when parent has no name',
+        () async {
+          await parentModule.loadChildModule(childModule);
+
+          subs.add(
+            getTestTracer().onSpanFinish
+                .where((span) => span.operationName == 'child.resume')
+                .listen(
+                  expectAsync1((span) {
+                    expect(span.parentContext, isNull);
+                    expect(span.tags!['custom.resume.tag'], 'somevalue');
+                  }),
+                ),
+          );
+
+          await gotoState(parentModule, LifecycleState.suspended);
+          await parentModule.resume();
+        },
+      );
+
+      test('child module resume should record a span with `error` tag and parent has no name', () async {
         await parentModule.loadChildModule(childModule);
         childModule.onResumeError = testError;
 
-        subs.add(getTestTracer()
-            .onSpanFinish
-            .where((span) => span.operationName == 'child.resume')
-            .listen(expectAsync1((span) {
-          expect(span.parentContext, isNull);
-          expect(span.tags!['error'], true);
-        })));
+        subs.add(
+          getTestTracer().onSpanFinish
+              .where((span) => span.operationName == 'child.resume')
+              .listen(
+                expectAsync1((span) {
+                  expect(span.parentContext, isNull);
+                  expect(span.tags!['error'], true);
+                }),
+              ),
+        );
 
         await gotoState(parentModule, LifecycleState.suspended);
         expect(parentModule.resume(), throwsA(same(childModule.onResumeError)));
@@ -2751,13 +3097,16 @@ void runTests(bool runSpanTests) {
       test('should record a span on unload', () async {
         await parentModule.loadChildModule(childModule);
 
-        subs.add(getTestTracer()
-            .onSpanFinish
-            .where((span) => span.operationName == 'child.unload')
-            .listen(expectAsync1((span) {
-          expect(span.parentContext, isNull);
-          expect(span.tags!['custom.unload.tag'], 'somevalue');
-        })));
+        subs.add(
+          getTestTracer().onSpanFinish
+              .where((span) => span.operationName == 'child.unload')
+              .listen(
+                expectAsync1((span) {
+                  expect(span.parentContext, isNull);
+                  expect(span.tags!['custom.unload.tag'], 'somevalue');
+                }),
+              ),
+        );
 
         await parentModule.unload();
       });
@@ -2765,12 +3114,14 @@ void runTests(bool runSpanTests) {
   }, timeout: Timeout(Duration(seconds: 2)));
 
   group('shouldUnloadResult', () {
-    test('should default to a successful result with a blank message list',
-        () async {
-      ShouldUnloadResult result = ShouldUnloadResult();
-      expect(result.shouldUnload, equals(true));
-      expect(result.messages, equals([]));
-    });
+    test(
+      'should default to a successful result with a blank message list',
+      () async {
+        ShouldUnloadResult result = ShouldUnloadResult();
+        expect(result.shouldUnload, equals(true));
+        expect(result.messages, equals([]));
+      },
+    );
 
     test('should support optional initial result and message', () async {
       ShouldUnloadResult result = ShouldUnloadResult(false, 'mock message');
@@ -2783,9 +3134,7 @@ void runTests(bool runSpanTests) {
       expect(result(), equals(true));
     });
 
-    test(
-        'should return a newline delimited string of all messages in the list via messagesAsString',
-        () async {
+    test('should return a newline delimited string of all messages in the list via messagesAsString', () async {
       ShouldUnloadResult result = ShouldUnloadResult(false, 'mock message');
       result.messages.add('mock message 2');
       expect(result.messagesAsString(), equals('mock message\nmock message 2'));

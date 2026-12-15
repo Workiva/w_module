@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:opentracing/opentracing.dart';
 
 class SampleSpan implements Span {
@@ -33,8 +34,8 @@ class SampleSpan implements Span {
     this.references,
     DateTime startTime,
     Map<String, dynamic> tags,
-  })  : this.startTime = startTime ?? DateTime.now(),
-        this.tags = tags ?? {} {
+  }) : this.startTime = startTime ?? DateTime.now(),
+       this.tags = tags ?? {} {
     if (childOf != null) {
       references.add(Reference.childOf(childOf));
     }
@@ -106,7 +107,8 @@ class SampleSpan implements Span {
     if (references.isNotEmpty) {
       final reference = references.first;
       sb.writeln(
-          'reference: ${reference.referenceType} ${reference.referencedContext.spanId}');
+        'reference: ${reference.referenceType} ${reference.referencedContext.spanId}',
+      );
     }
 
     sb.writeln(')');
@@ -125,12 +127,13 @@ class SampleTracer implements AbstractTracer {
     Map<String, dynamic> tags,
   }) {
     return SampleSpan(
-      operationName,
-      childOf: childOf,
-      references: references,
-      startTime: startTime,
-      tags: tags,
-    )..whenFinished.then((span) {
+        operationName,
+        childOf: childOf,
+        references: references,
+        startTime: startTime,
+        tags: tags,
+      )
+      ..whenFinished.then((span) {
         print(span.toString());
       });
   }
@@ -144,13 +147,15 @@ class SampleTracer implements AbstractTracer {
   @override
   SpanContext extract(String format, dynamic carrier) {
     throw UnimplementedError(
-        'Sample tracer for example purposes does not support advanced tracing behavior.');
+      'Sample tracer for example purposes does not support advanced tracing behavior.',
+    );
   }
 
   @override
   void inject(SpanContext spanContext, String format, dynamic carrier) {
     throw UnimplementedError(
-        'Sample tracer for example purposes does not support advanced tracing behavior.');
+      'Sample tracer for example purposes does not support advanced tracing behavior.',
+    );
   }
 
   @override

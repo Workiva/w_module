@@ -52,12 +52,20 @@ class DataLoadBlockingComponents implements ModuleComponents {
   @override
   Object content() {
     int keyCounter = 0;
-    return react.div({
-      'style': {'padding': '50px', 'backgroundColor': 'red', 'color': 'white'}
-    }, [
-      'This module blocks the module loading lifecycle until the data is ready to render.',
-      react.ul({'className': 'list-group'},
-          _module.data.map((item) => react.li({'key': keyCounter++}, item)))
-    ]);
+    return react.div(
+      {
+        'style': {
+          'padding': '50px',
+          'backgroundColor': 'red',
+          'color': 'white',
+        },
+      },
+      [
+        'This module blocks the module loading lifecycle until the data is ready to render.',
+        react.ul({
+          'className': 'list-group',
+        }, _module.data.map((item) => react.li({'key': keyCounter++}, item))),
+      ],
+    );
   }
 }

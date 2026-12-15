@@ -26,23 +26,22 @@ class TestEvents extends EventsCollection {
   final Event<String> eventB = Event<String>(_key);
 
   TestEvents() : super(_key) {
-    [
-      eventA,
-      eventB,
-    ].forEach(manageEvent);
+    [eventA, eventB].forEach(manageEvent);
   }
 }
 
 void main() {
   group('EventsCollection', () {
-    test('manageEvent() should close Events when the collection is disposed',
-        () async {
-      final eventsCollection = TestEvents();
-      expect(eventsCollection.eventA.isClosed, isFalse);
-      expect(eventsCollection.eventB.isClosed, isFalse);
-      await eventsCollection.dispose();
-      expect(eventsCollection.eventA.isClosed, isTrue);
-      expect(eventsCollection.eventB.isClosed, isTrue);
-    });
+    test(
+      'manageEvent() should close Events when the collection is disposed',
+      () async {
+        final eventsCollection = TestEvents();
+        expect(eventsCollection.eventA.isClosed, isFalse);
+        expect(eventsCollection.eventB.isClosed, isFalse);
+        await eventsCollection.dispose();
+        expect(eventsCollection.eventA.isClosed, isTrue);
+        expect(eventsCollection.eventB.isClosed, isTrue);
+      },
+    );
   });
 }

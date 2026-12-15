@@ -52,7 +52,7 @@ enum LifecycleState {
   unloading,
 
   /// The module has been unloaded.
-  unloaded
+  unloaded,
 }
 
 /// Intended to be extended by most base module classes in order to provide a
@@ -206,12 +206,11 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
   void specifyFirstUsefulState({
     Map<String, dynamic> tags = const {},
     List<Reference> references = const [],
-  }) =>
-      specifyStartupTiming(
-        StartupTimingType.firstUseful,
-        tags: tags,
-        references: references,
-      );
+  }) => specifyStartupTiming(
+    StartupTimingType.firstUseful,
+    tags: tags,
+    references: references,
+  );
 
   /// Creates a span with `globalTracer` from the start of [load] until now.
   ///
@@ -227,7 +226,8 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
     // Load didn't start
     if (_loadContext == null || _startLoadTime == null) {
       throw StateError(
-          'Calling `specifyStartupTiming` before calling `load()`');
+        'Calling `specifyStartupTiming` before calling `load()`',
+      );
     }
 
     final tracer = globalTracer();
@@ -249,9 +249,9 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
   String get name => _defaultName;
 
   Map<String, dynamic> get _defaultTags => {
-        'span.kind': 'client',
-        'module.instance_id': _instanceId,
-      };
+    'span.kind': 'client',
+    'module.instance_id': _instanceId,
+  };
 
   /// Deprecated: the module name should be defined by overriding the getter in
   /// a subclass and it should not be mutable.
@@ -433,15 +433,18 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
 
     if (isLoading || isLoaded) {
       return _buildNoopResponse(
-          isTransitioning: isLoading,
-          methodName: 'load',
-          currentState:
-              isLoading ? LifecycleState.loading : LifecycleState.loaded);
+        isTransitioning: isLoading,
+        methodName: 'load',
+        currentState: isLoading
+            ? LifecycleState.loading
+            : LifecycleState.loaded,
+      );
     }
 
     if (!isInstantiated) {
       return _buildIllegalTransitionResponse(
-          reason: 'A module can only be loaded once.');
+        reason: 'A module can only be loaded once.',
+      );
     }
 
     _activeSpan = _startTransitionSpan('load');
@@ -456,13 +459,16 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
     // because this one can get overwritten
     _transition = transition;
 
-    _load().then(transition.complete).catchError((error, trace) {
-      transition.completeError(error, trace);
-      _activeSpan?.setTag('error', true);
-    }).whenComplete(() {
-      _activeSpan?.finish();
-      _activeSpan = null;
-    });
+    _load()
+        .then(transition.complete)
+        .catchError((error, trace) {
+          transition.completeError(error, trace);
+          _activeSpan?.setTag('error', true);
+        })
+        .whenComplete(() {
+          _activeSpan?.finish();
+          _activeSpan = null;
+        });
 
     return transition.future;
   }
@@ -499,78 +505,85 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
     if (isUnloaded || isUnloading) {
       var stateLabel = isUnloaded ? 'unloaded' : 'unloading';
       return Future.error(
-          StateError('Cannot load child module when module is $stateLabel'),
-          StackTrace.current);
+        StateError('Cannot load child module when module is $stateLabel'),
+        StackTrace.current,
+      );
     }
 
     final completer = Completer<Null>();
-    onWillLoadChildModule(childModule).then((_) async {
-      // It is possible to reach this point due to the asynchrony of onWillLoadChildModule.
-      // In that case, simply do not load the child module and instead dispose it.
-      if (isUnloaded || isUnloading) {
-        await childModule.dispose();
-        completer.complete();
-        return;
-      }
+    onWillLoadChildModule(childModule)
+        .then((_) async {
+          // It is possible to reach this point due to the asynchrony of onWillLoadChildModule.
+          // In that case, simply do not load the child module and instead dispose it.
+          if (isUnloaded || isUnloading) {
+            await childModule.dispose();
+            completer.complete();
+            return;
+          }
 
-      _willLoadChildModuleController.add(childModule);
+          _willLoadChildModuleController.add(childModule);
 
-      final childModuleWillUnloadSub = listenToStream(
-          childModule.willUnload, _onChildModuleWillUnload,
-          onError: _willUnloadChildModuleController.addError);
-      final childModuleDidUnloadSub = listenToStream(
-          childModule.didUnload, _onChildModuleDidUnload,
-          onError: (error, stackTrace) =>
-              _didUnloadChildModuleController.addError);
+          final childModuleWillUnloadSub = listenToStream(
+            childModule.willUnload,
+            _onChildModuleWillUnload,
+            onError: _willUnloadChildModuleController.addError,
+          );
+          final childModuleDidUnloadSub = listenToStream(
+            childModule.didUnload,
+            _onChildModuleDidUnload,
+            onError: (error, stackTrace) =>
+                _didUnloadChildModuleController.addError,
+          );
 
-      // The child module may not reach an unloaded state successfully, but
-      // should always eventually be disposed. For this reason, we listen for
-      // its disposal before removing it from the list of child modules.
-      // ignore: unawaited_futures
-      childModule.didDispose.then((_) {
-        _childModules.remove(childModule);
-      });
+          // The child module may not reach an unloaded state successfully, but
+          // should always eventually be disposed. For this reason, we listen for
+          // its disposal before removing it from the list of child modules.
+          // ignore: unawaited_futures
+          childModule.didDispose.then((_) {
+            _childModules.remove(childModule);
+          });
 
-      try {
-        manageDisposable(childModule);
-        _childModules.add(childModule);
-        childModule.parentContext = _loadContext;
+          try {
+            manageDisposable(childModule);
+            _childModules.add(childModule);
+            childModule.parentContext = _loadContext;
 
-        await childModule.load();
-        try {
-          await onDidLoadChildModule(childModule);
-        } catch (error, stackTrace) {
+            await childModule.load();
+            try {
+              await onDidLoadChildModule(childModule);
+            } catch (error, stackTrace) {
+              _logger.severe(
+                'Exception in onDidLoadChildModule ($name)',
+                error,
+                stackTrace,
+              );
+              rethrow;
+            }
+            _didLoadChildModuleController.add(childModule);
+            completer.complete();
+          } catch (error, stackTrace) {
+            // If the child module failed to load, we can dispose of it and cleanup
+            // any state/subscriptions related to it.
+            _childModules.remove(childModule);
+            await childModule.dispose();
+            await childModuleWillUnloadSub.cancel();
+            await childModuleDidUnloadSub.cancel();
+
+            _didLoadChildModuleController.addError(error, stackTrace);
+            completer.completeError(error, stackTrace);
+          } finally {
+            childModule.parentContext = null;
+          }
+        })
+        .catchError((Object error, StackTrace stackTrace) {
           _logger.severe(
-            'Exception in onDidLoadChildModule ($name)',
+            'Exception in onWillLoadChildModule ($name)',
             error,
             stackTrace,
           );
-          rethrow;
-        }
-        _didLoadChildModuleController.add(childModule);
-        completer.complete();
-      } catch (error, stackTrace) {
-        // If the child module failed to load, we can dispose of it and cleanup
-        // any state/subscriptions related to it.
-        _childModules.remove(childModule);
-        await childModule.dispose();
-        await childModuleWillUnloadSub.cancel();
-        await childModuleDidUnloadSub.cancel();
-
-        _didLoadChildModuleController.addError(error, stackTrace);
-        completer.completeError(error, stackTrace);
-      } finally {
-        childModule.parentContext = null;
-      }
-    }).catchError((Object error, StackTrace stackTrace) {
-      _logger.severe(
-        'Exception in onWillLoadChildModule ($name)',
-        error,
-        stackTrace,
-      );
-      _willLoadChildModuleController.addError(error, stackTrace);
-      completer.completeError(error, stackTrace);
-    });
+          _willLoadChildModuleController.addError(error, stackTrace);
+          completer.completeError(error, stackTrace);
+        });
 
     return completer.future;
   }
@@ -611,21 +624,23 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
 
     if (isSuspended || isSuspending) {
       return _buildNoopResponse(
-          isTransitioning: isSuspending,
-          methodName: 'suspend',
-          currentState: isSuspending
-              ? LifecycleState.suspending
-              : LifecycleState.suspended);
+        isTransitioning: isSuspending,
+        methodName: 'suspend',
+        currentState: isSuspending
+            ? LifecycleState.suspending
+            : LifecycleState.suspended,
+      );
     }
 
     if (!(isLoaded || isLoading || isResuming)) {
       return _buildIllegalTransitionResponse(
-          targetState: LifecycleState.suspended,
-          allowedStates: [
-            LifecycleState.loaded,
-            LifecycleState.loading,
-            LifecycleState.resuming
-          ]);
+        targetState: LifecycleState.suspended,
+        allowedStates: [
+          LifecycleState.loaded,
+          LifecycleState.loading,
+          LifecycleState.resuming,
+        ],
+      );
     }
 
     Future<Null>? pendingTransition;
@@ -644,12 +659,13 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
     _suspend(pendingTransition)
         .then(transition.complete)
         .catchError((error, trace) {
-      transition.completeError(error, trace);
-      _activeSpan?.setTag('error', true);
-    }).whenComplete(() {
-      _activeSpan?.finish();
-      _activeSpan = null;
-    });
+          transition.completeError(error, trace);
+          _activeSpan?.setTag('error', true);
+        })
+        .whenComplete(() {
+          _activeSpan?.finish();
+          _activeSpan = null;
+        });
 
     return transition.future;
   }
@@ -683,16 +699,19 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
 
     if (isLoaded || isResuming) {
       return _buildNoopResponse(
-          isTransitioning: isResuming,
-          methodName: 'resume',
-          currentState:
-              isResuming ? LifecycleState.resuming : LifecycleState.loaded);
+        isTransitioning: isResuming,
+        methodName: 'resume',
+        currentState: isResuming
+            ? LifecycleState.resuming
+            : LifecycleState.loaded,
+      );
     }
 
     if (!(isSuspended || isSuspending)) {
       return _buildIllegalTransitionResponse(
-          targetState: LifecycleState.loaded,
-          allowedStates: [LifecycleState.suspended, LifecycleState.suspending]);
+        targetState: LifecycleState.loaded,
+        allowedStates: [LifecycleState.suspended, LifecycleState.suspending],
+      );
     }
 
     Future<Null>? pendingTransition;
@@ -711,12 +730,13 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
     _resume(pendingTransition)
         .then(transition.complete)
         .catchError((error, trace) {
-      transition.completeError(error, trace);
-      _activeSpan?.setTag('error', true);
-    }).whenComplete(() {
-      _activeSpan?.finish();
-      _activeSpan = null;
-    });
+          transition.completeError(error, trace);
+          _activeSpan?.setTag('error', true);
+        })
+        .whenComplete(() {
+          _activeSpan?.finish();
+          _activeSpan = null;
+        });
 
     return _transition!.future;
   }
@@ -779,10 +799,12 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
   Future<Null> unload() {
     if (isUnloaded || isUnloading) {
       return _buildNoopResponse(
-          isTransitioning: isUnloading,
-          methodName: 'unload',
-          currentState:
-              isUnloading ? LifecycleState.unloading : LifecycleState.unloaded);
+        isTransitioning: isUnloading,
+        methodName: 'unload',
+        currentState: isUnloading
+            ? LifecycleState.unloading
+            : LifecycleState.unloaded,
+      );
     }
 
     if (isOrWillBeDisposed) {
@@ -791,14 +813,15 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
 
     if (!(isLoaded || isLoading || isResuming || isSuspended || isSuspending)) {
       return _buildIllegalTransitionResponse(
-          targetState: LifecycleState.unloaded,
-          allowedStates: [
-            LifecycleState.loaded,
-            LifecycleState.loading,
-            LifecycleState.resuming,
-            LifecycleState.suspended,
-            LifecycleState.suspending
-          ]);
+        targetState: LifecycleState.unloaded,
+        allowedStates: [
+          LifecycleState.loaded,
+          LifecycleState.loading,
+          LifecycleState.resuming,
+          LifecycleState.suspended,
+          LifecycleState.suspending,
+        ],
+      );
     }
 
     Future? pendingTransition;
@@ -813,8 +836,9 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
 
     var unloadAndDispose = Completer<Null>();
     unloadAndDispose.complete(transition.future.then(((_) => dispose())));
-    transition
-        .complete(_unload(pendingTransition?.then((value) => value as Null)));
+    transition.complete(
+      _unload(pendingTransition?.then((value) => value as Null)),
+    );
     return unloadAndDispose.future;
   }
 
@@ -900,65 +924,78 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
         }
         _previousState = _state;
         _state = LifecycleState.unloading;
-        unloadingTransitionFuture =
-            _unload(pendingTransition?.then((value) => value as Null));
+        unloadingTransitionFuture = _unload(
+          pendingTransition?.then((value) => value as Null),
+        );
       }
       await unloadingTransitionFuture;
     } on ModuleUnloadCanceledException {
       // The unload was canceled, but disposal cannot be canceled. Log a warning
       // indicating this and continue with disposal.
       _logger.warning(
-          '.dispose() was called but Module "$name" canceled its '
-          'unload. The module will still be disposed.',
-          null,
-          StackTrace.current);
+        '.dispose() was called but Module "$name" canceled its '
+        'unload. The module will still be disposed.',
+        null,
+        StackTrace.current,
+      );
     } catch (error, stackTrace) {
       // An unexpected exception was thrown during unload. It will be emitted
       // as an error on the didUnload stream, but we will also log a warning
       // here explaining that disposal will still continue.
       _logger.warning(
-          '.dispose() was called but Module "$name" threw an exception on '
-          'unload. The module will still be disposed.',
-          error,
-          stackTrace);
+        '.dispose() was called but Module "$name" threw an exception on '
+        'unload. The module will still be disposed.',
+        error,
+        stackTrace,
+      );
     }
   }
 
   Future<Null> _buildDisposedOrDisposingResponse({required String methodName}) {
-    _logger.warning('.$methodName() was called after Module "$name" had '
-        // ignore: deprecated_member_use
-        'already ${isOrWillBeDisposed ? 'started disposing' : 'disposed'}.');
+    _logger.warning(
+      '.$methodName() was called after Module "$name" had '
+      // ignore: deprecated_member_use
+      'already ${isOrWillBeDisposed ? 'started disposing' : 'disposed'}.',
+    );
     return Future.error(
-        StateError(
-            'Calling .$methodName() after disposal has started is not allowed.'),
-        StackTrace.current);
+      StateError(
+        'Calling .$methodName() after disposal has started is not allowed.',
+      ),
+      StackTrace.current,
+    );
   }
 
   /// Returns a new [Future] error with a constructed reason.
-  Future<Null> _buildIllegalTransitionResponse(
-      {LifecycleState? targetState,
-      Iterable<LifecycleState>? allowedStates,
-      String? reason}) {
-    reason = reason ??
+  Future<Null> _buildIllegalTransitionResponse({
+    LifecycleState? targetState,
+    Iterable<LifecycleState>? allowedStates,
+    String? reason,
+  }) {
+    reason =
+        reason ??
         'Only a module in the '
             '${allowedStates!.map(_readableStateName).join(", ")} states can '
             'transition to ${_readableStateName(targetState)}';
     return Future.error(
-        StateError(
-            'Transitioning from $_state to $targetState is not allowed. $reason'),
-        StackTrace.current);
+      StateError(
+        'Transitioning from $_state to $targetState is not allowed. $reason',
+      ),
+      StackTrace.current,
+    );
   }
 
-  Future<Null> _buildNoopResponse(
-      {required String methodName,
-      required LifecycleState currentState,
-      required isTransitioning}) {
+  Future<Null> _buildNoopResponse({
+    required String methodName,
+    required LifecycleState currentState,
+    required isTransitioning,
+  }) {
     _logger.config(
-        '.$methodName() was called while Module "$name" is already '
-        '${_readableStateName(currentState)}; this is a no-op. Check for any '
-        'unnecessary calls to .$methodName().',
-        null,
-        StackTrace.current);
+      '.$methodName() was called while Module "$name" is already '
+      '${_readableStateName(currentState)}; this is a no-op. Check for any '
+      'unnecessary calls to .$methodName().',
+      null,
+      StackTrace.current,
+    );
 
     return _transition?.future ?? Future.value(null);
   }
@@ -969,11 +1006,7 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
       try {
         await onLoad();
       } catch (error, stackTrace) {
-        _logger.severe(
-          'Exception in onLoad ($name)',
-          error,
-          stackTrace,
-        );
+        _logger.severe('Exception in onLoad ($name)', error, stackTrace);
         rethrow;
       }
       if (_state == LifecycleState.loading) {
@@ -989,11 +1022,15 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
 
   /// A utility to logging LifecycleModule lifecycle events
   void _logLifecycleEvents(
-      String logLabel, Stream<dynamic> lifecycleEventStream) {
+    String logLabel,
+    Stream<dynamic> lifecycleEventStream,
+  ) {
     listenToStream(
-        lifecycleEventStream, (dynamic _) => _logger.finest(logLabel),
-        onError: (error, stackTrace) =>
-            _logger.warning('$logLabel error: $error', error, stackTrace));
+      lifecycleEventStream,
+      (dynamic _) => _logger.finest(logLabel),
+      onError: (error, stackTrace) =>
+          _logger.warning('$logLabel error: $error', error, stackTrace),
+    );
   }
 
   /// Handles a child [LifecycleModule]'s [didUnload] event.
@@ -1045,22 +1082,20 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
       _willResumeController.add(this);
       List<Future<Null>> childResumeFutures = <Future<Null>>[];
       for (var child in _childModules.toList()) {
-        childResumeFutures.add(Future.sync(() {
-          child.parentContext = _activeSpan?.context;
-          return child.resume().whenComplete(() {
-            child.parentContext = null;
-          });
-        }));
+        childResumeFutures.add(
+          Future.sync(() {
+            child.parentContext = _activeSpan?.context;
+            return child.resume().whenComplete(() {
+              child.parentContext = null;
+            });
+          }),
+        );
       }
       await Future.wait(childResumeFutures);
       try {
         await onResume();
       } catch (error, stackTrace) {
-        _logger.severe(
-          'Exception in onResume ($name)',
-          error,
-          stackTrace,
-        );
+        _logger.severe('Exception in onResume ($name)', error, stackTrace);
         rethrow;
       }
       if (_state == LifecycleState.resuming) {
@@ -1082,22 +1117,20 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
       _willSuspendController.add(this);
       List<Future<Null>> childSuspendFutures = <Future<Null>>[];
       for (var child in _childModules.toList()) {
-        childSuspendFutures.add(Future.sync(() async {
-          child.parentContext = _activeSpan?.context;
-          return child.suspend().whenComplete(() {
-            child.parentContext = null;
-          });
-        }));
+        childSuspendFutures.add(
+          Future.sync(() async {
+            child.parentContext = _activeSpan?.context;
+            return child.suspend().whenComplete(() {
+              child.parentContext = null;
+            });
+          }),
+        );
       }
       await Future.wait(childSuspendFutures);
       try {
         await onSuspend();
       } catch (error, stackTrace) {
-        _logger.severe(
-          'Exception in onSuspend ($name)',
-          error,
-          stackTrace,
-        );
+        _logger.severe('Exception in onSuspend ($name)', error, stackTrace);
         rethrow;
       }
       if (_state == LifecycleState.suspending) {
@@ -1124,21 +1157,31 @@ abstract class LifecycleModule extends SimpleModule with Disposable {
         _transition = null;
         // reject with shouldUnload messages
         throw ModuleUnloadCanceledException(
-            shouldUnloadResult.messagesAsString());
+          shouldUnloadResult.messagesAsString(),
+        );
       }
 
       _activeSpan = _startTransitionSpan('unload');
 
       _willUnloadController.add(this);
-      await Future.wait(_childModules.toList().map((child) {
-        child.parentContext = _activeSpan?.context;
-        return child.unload().timeout(maxChildUnloadDuration, onTimeout: () {
-          _logger.warning(
-              'Child module may be stuck unloading: ${child.disposableTypeName}');
-        }).whenComplete(() {
-          child.parentContext = null;
-        });
-      }));
+      await Future.wait(
+        _childModules.toList().map((child) {
+          child.parentContext = _activeSpan?.context;
+          return child
+              .unload()
+              .timeout(
+                maxChildUnloadDuration,
+                onTimeout: () {
+                  _logger.warning(
+                    'Child module may be stuck unloading: ${child.disposableTypeName}',
+                  );
+                },
+              )
+              .whenComplete(() {
+                child.parentContext = null;
+              });
+        }),
+      );
       try {
         await onUnload();
       } catch (error, stackTrace) {

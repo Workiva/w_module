@@ -52,7 +52,7 @@ class RealLifter implements HeavyLifter {
         'Old Man Jenkins',
         'King Neptune',
         'Bubble Buddy',
-        'DoodleBob'
+        'DoodleBob',
       ];
     } else if (_division == HeavyLifterDivision.welterweight) {
       return [
@@ -81,7 +81,7 @@ class RealLifter implements HeavyLifter {
         'Donbot',
         'Elzar',
         'Cubert Farnsworth',
-        'Flexo'
+        'Flexo',
       ];
     } else if (_division == HeavyLifterDivision.heavyweight) {
       return [
@@ -112,7 +112,7 @@ class RealLifter implements HeavyLifter {
         'Tommy Gunn',
         'Union Cane',
         'Vito Soto',
-        'Wolfgang Peltzer'
+        'Wolfgang Peltzer',
       ];
     }
     return [];

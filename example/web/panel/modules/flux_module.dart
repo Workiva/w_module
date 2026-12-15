@@ -75,18 +75,21 @@ var MyFluxComponent = react.registerComponent(() => _MyFluxComponent());
 class _MyFluxComponent extends FluxComponent<FluxActions, FluxStore> {
   @override
   Object render() {
-    return react.div({
-      'style': {
-        'padding': '50px',
-        'backgroundColor': store.backgroundColor,
-        'color': 'white'
-      }
-    }, [
-      'This module uses a flux pattern to change its background color.',
-      react.button({
-        'style': {'padding': '10px', 'margin': '10px'},
-        'onClick': (_) => actions.changeBackgroundColor(null)
-      }, 'Random Background Color')
-    ]);
+    return react.div(
+      {
+        'style': {
+          'padding': '50px',
+          'backgroundColor': store.backgroundColor,
+          'color': 'white',
+        },
+      },
+      [
+        'This module uses a flux pattern to change its background color.',
+        react.button({
+          'style': {'padding': '10px', 'margin': '10px'},
+          'onClick': (_) => actions.changeBackgroundColor(null),
+        }, 'Random Background Color'),
+      ],
+    );
   }
 }

@@ -85,21 +85,28 @@ var RejectComponent = react.registerComponent(() => _RejectComponent());
 class _RejectComponent extends FluxComponent<RejectActions, RejectStore> {
   @override
   Object render() {
-    return react.div({
-      'style': {'padding': '50px', 'backgroundColor': 'green', 'color': 'white'}
-    }, [
-      'This module will reject unloading if the checkbox is cleared.',
-      react.br({}),
-      react.br({}),
-      react.label({}, [
-        react.input({
-          'type': 'checkbox',
-          'label': 'shouldUnload',
-          'checked': store.shouldUnload,
-          'onChange': (_) => actions.toggleShouldUnload(null)
-        }),
-        'shouldUnload'
-      ])
-    ]);
+    return react.div(
+      {
+        'style': {
+          'padding': '50px',
+          'backgroundColor': 'green',
+          'color': 'white',
+        },
+      },
+      [
+        'This module will reject unloading if the checkbox is cleared.',
+        react.br({}),
+        react.br({}),
+        react.label({}, [
+          react.input({
+            'type': 'checkbox',
+            'label': 'shouldUnload',
+            'checked': store.shouldUnload,
+            'onChange': (_) => actions.toggleShouldUnload(null),
+          }),
+          'shouldUnload',
+        ]),
+      ],
+    );
   }
 }

@@ -10,7 +10,6 @@ jobs:
   checks:
     uses: Workiva/gha-dart-oss/.github/workflows/checks.yaml@v0.1.16
     with:
-      format-check: false
       sdk: 3.13.5
   build:
     uses: Workiva/gha-dart-oss/.github/workflows/build.yaml@v0.1.16

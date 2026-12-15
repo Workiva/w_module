@@ -47,8 +47,10 @@ class DataLoadAsyncModule extends Module {
   @protected
   Future<Null> onLoad() {
     // trigger non-blocking async load of data
-    listenToStream(_events.didLoadData.take(1),
-        (_) => specifyStartupTiming(StartupTimingType.firstUseful));
+    listenToStream(
+      _events.didLoadData.take(1),
+      (_) => specifyStartupTiming(StartupTimingType.firstUseful),
+    );
     _actions.loadData(null);
     return Future.value();
   }
@@ -110,8 +112,9 @@ class DataLoadAsyncStore extends Store {
 }
 
 // ignore: non_constant_identifier_names
-var DataLoadAsyncComponent =
-    react.registerComponent(() => _DataLoadAsyncComponent());
+var DataLoadAsyncComponent = react.registerComponent(
+  () => _DataLoadAsyncComponent(),
+);
 
 class _DataLoadAsyncComponent
     extends FluxComponent<DataLoadAsyncActions, DataLoadAsyncStore> {
@@ -122,19 +125,23 @@ class _DataLoadAsyncComponent
       content = react.div({'className': 'loader'}, 'Loading data...');
     } else {
       int keyCounter = 0;
-      content = react.ul({'className': 'list-group'},
-          store.data.map((item) => react.li({'key': keyCounter++}, item)));
+      content = react.ul({
+        'className': 'list-group',
+      }, store.data.map((item) => react.li({'key': keyCounter++}, item)));
     }
 
-    return react.div({
-      'style': {
-        'padding': '50px',
-        'backgroundColor': 'orange',
-        'color': 'white'
-      }
-    }, [
-      'This module renders a loading spinner until data is ready for display.',
-      content
-    ]);
+    return react.div(
+      {
+        'style': {
+          'padding': '50px',
+          'backgroundColor': 'orange',
+          'color': 'white',
+        },
+      },
+      [
+        'This module renders a loading spinner until data is ready for display.',
+        content,
+      ],
+    );
   }
 }

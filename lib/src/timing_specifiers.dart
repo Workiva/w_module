@@ -6,6 +6,7 @@ class StartupTimingType {
   const StartupTimingType._(this.operationName);
 
   /// Specifies that the module finished loading necessary data and is ready for user interaction.
-  static const StartupTimingType firstUseful =
-      StartupTimingType._('entered_first_useful_state');
+  static const StartupTimingType firstUseful = StartupTimingType._(
+    'entered_first_useful_state',
+  );
 }

@@ -61,7 +61,7 @@ class HierarchyModule extends Module {
       DataLoadAsyncModule(),
       DataLoadBlockingModule(),
       DeferredModule(),
-      LifecycleEchoModule()
+      LifecycleEchoModule(),
     ];
 
     allOfThem.forEach((module) {
@@ -127,23 +127,29 @@ class _HierarchyComponent
   @override
   Object render() {
     return react.div(
-        {
-          'style': {
-            'padding': '10px',
-            'backgroundColor': 'lightgray',
-            'color': 'black'
-          }
+      {
+        'style': {
+          'padding': '10px',
+          'backgroundColor': 'lightgray',
+          'color': 'black',
         },
-        store.childModules.map((child) => react.div({
-              'style': {'border': '3px dashed gray', 'margin': '5px'}
-            }, [
-              react.button({
-                'style': {'float': 'right', 'margin': '5px'},
-                'onClick': (_) {
-                  actions.removeChildModule(child);
-                }
-              }, 'Unload Module'),
-              child.components.content()
-            ])));
+      },
+      store.childModules.map(
+        (child) => react.div(
+          {
+            'style': {'border': '3px dashed gray', 'margin': '5px'},
+          },
+          [
+            react.button({
+              'style': {'float': 'right', 'margin': '5px'},
+              'onClick': (_) {
+                actions.removeChildModule(child);
+              },
+            }, 'Unload Module'),
+            child.components.content(),
+          ],
+        ),
+      ),
+    );
   }
 }
