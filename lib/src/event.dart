@@ -48,17 +48,26 @@ class Event<T> extends Stream<T> {
   Future<Null> close(DispatchKey key) async {
     if (key != _key) {
       throw ArgumentError(
-          'Event.close() expected the "${_key.name}" key but received the '
-          '"${key.name}" key.');
+        'Event.close() expected the "${_key.name}" key but received the '
+        '"${key.name}" key.',
+      );
     }
     await _streamController.close();
   }
 
   @override
-  StreamSubscription<T> listen(void onData(T event)?,
-      {Function? onError, void onDone()?, bool? cancelOnError}) {
-    return _streamController.stream.listen(onData,
-        onError: onError, onDone: onDone, cancelOnError: cancelOnError);
+  StreamSubscription<T> listen(
+    void onData(T event)?, {
+    Function? onError,
+    void onDone()?,
+    bool? cancelOnError,
+  }) {
+    return _streamController.stream.listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
   }
 
   /// Dispatch a payload to this event stream. This only works if
@@ -66,8 +75,9 @@ class Event<T> extends Stream<T> {
   void call(T payload, DispatchKey key) {
     if (key != _key) {
       throw ArgumentError(
-          'Event dispatch expected the "${_key.name}" key but received the '
-          '"${key.name}" key.');
+        'Event dispatch expected the "${_key.name}" key but received the '
+        '"${key.name}" key.',
+      );
     }
     _streamController.add(payload);
   }

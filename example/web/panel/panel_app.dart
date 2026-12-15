@@ -60,5 +60,7 @@ Future<Null> main() async {
 
   // render the app into the browser
   react_dom.render(
-      ErrorBoundary()(panelModule.components.content()), container);
+    ErrorBoundary()(panelModule.components.content()),
+    container,
+  );
 }

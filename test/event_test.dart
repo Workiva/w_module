@@ -28,18 +28,20 @@ void main() {
       event = Event<String>(key);
     });
 
-    test('should provide means to listen to the stream it was created from',
-        () async {
-      Completer completer = Completer();
+    test(
+      'should provide means to listen to the stream it was created from',
+      () async {
+        Completer completer = Completer();
 
-      event.listen((payload) {
-        expect(payload, equals('trigger'));
-        completer.complete();
-      });
+        event.listen((payload) {
+          expect(payload, equals('trigger'));
+          completer.complete();
+        });
 
-      event('trigger', key);
-      return completer.future;
-    });
+        event('trigger', key);
+        return completer.future;
+      },
+    );
 
     test('should support other stream methods', () async {
       Completer completer = Completer();
@@ -47,10 +49,12 @@ void main() {
       // The point of this test is to exercise the `where` method which is made available
       // on an action by extending stream and overriding `listen`
       Stream<String> filteredStream = event.where((value) => value == 'water');
-      filteredStream.listen(expectAsync1((payload) {
-        expect(payload, equals('water'));
-        completer.complete();
-      }));
+      filteredStream.listen(
+        expectAsync1((payload) {
+          expect(payload, equals('water'));
+          completer.complete();
+        }),
+      );
 
       event('water', key);
       return completer.future;
@@ -62,7 +66,8 @@ void main() {
       event.listen((payload) {
         if (payload == 'bad')
           throw Exception(
-              'Should not be able to dispatch events without the correct key.');
+            'Should not be able to dispatch events without the correct key.',
+          );
         if (payload == 'good') {
           completer.complete();
         }
@@ -92,12 +97,14 @@ void main() {
       expect(event.close(incorrectKey), throwsArgumentError);
     });
 
-    test('should not allow events to be dispatched after being closed',
-        () async {
-      await event.close(key);
-      expect(() {
-        event('too late', key);
-      }, throwsStateError);
-    });
+    test(
+      'should not allow events to be dispatched after being closed',
+      () async {
+        await event.close(key);
+        expect(() {
+          event('too late', key);
+        }, throwsStateError);
+      },
+    );
   });
 }

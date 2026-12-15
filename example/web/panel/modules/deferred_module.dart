@@ -54,14 +54,23 @@ class DeferredComponents implements ModuleComponents {
   @override
   Object content() {
     int keyCounter = 0;
-    return react.div({
-      'style': {'padding': '50px', 'backgroundColor': 'blue', 'color': 'white'}
-    }, [
-      'This module gets its data from a deferred implementation.',
-      react.ul(
+    return react.div(
+      {
+        'style': {
+          'padding': '50px',
+          'backgroundColor': 'blue',
+          'color': 'white',
+        },
+      },
+      [
+        'This module gets its data from a deferred implementation.',
+        react.ul(
           {'className': 'list-group'},
-          _module.data.competitors
-              .map((item) => react.li({'key': keyCounter++}, item)))
-    ]);
+          _module.data.competitors.map(
+            (item) => react.li({'key': keyCounter++}, item),
+          ),
+        ),
+      ],
+    );
   }
 }

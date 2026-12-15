@@ -148,38 +148,39 @@ class _PanelComponent extends FluxComponent<PanelActions, PanelStore> {
         ? store.panelModule.components.content()
         : react.div({'className': 'loader'}, 'Loading new panel module...');
 
-    var tabBar = react.div({
-      'className': 'buttonBar'
-    }, [
-      _renderPanelButton(0, 'Basic'),
-      _renderPanelButton(1, 'Flux'),
-      _renderPanelButton(2, 'Reject'),
-      _renderPanelButton(3, 'Data Load (async)'),
-      _renderPanelButton(4, 'Data Load (blocking)'),
-      _renderPanelButton(5, 'Deferred'),
-      _renderPanelButton(6, 'Lifecycle Echo'),
-      _renderPanelButton(7, 'All of them'),
-      _renderPanelButton(8, 'Recursive')
-    ]);
+    var tabBar = react.div(
+      {'className': 'buttonBar'},
+      [
+        _renderPanelButton(0, 'Basic'),
+        _renderPanelButton(1, 'Flux'),
+        _renderPanelButton(2, 'Reject'),
+        _renderPanelButton(3, 'Data Load (async)'),
+        _renderPanelButton(4, 'Data Load (blocking)'),
+        _renderPanelButton(5, 'Deferred'),
+        _renderPanelButton(6, 'Lifecycle Echo'),
+        _renderPanelButton(7, 'All of them'),
+        _renderPanelButton(8, 'Recursive'),
+      ],
+    );
 
-    return react.div({
-      'style': {
-        'padding': '5px',
-        'backgroundColor': 'white',
-        'color': 'black',
-        'border': '1px solid lightgreen'
-      }
-    }, [
-      tabBar,
-      content
-    ]);
+    return react.div(
+      {
+        'style': {
+          'padding': '5px',
+          'backgroundColor': 'white',
+          'color': 'black',
+          'border': '1px solid lightgreen',
+        },
+      },
+      [tabBar, content],
+    );
   }
 
   Object _renderPanelButton(int index, String label) {
     return react.button({
       'key': index,
       'onClick': (_) => actions.changeToPanel(index),
-      'className': store.panelIndex == index ? 'active' : null
+      'className': store.panelIndex == index ? 'active' : null,
     }, label);
   }
 }

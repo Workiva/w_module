@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:opentracing/opentracing.dart';
 
 class TestSpan implements Span {
@@ -32,9 +33,9 @@ class TestSpan implements Span {
     List<Reference>? references,
     DateTime? startTime,
     Map<String, dynamic>? tags,
-  })  : this.startTime = startTime ?? DateTime.now(),
-        this.tags = tags ?? {},
-        this.references = references ?? [] {
+  }) : this.startTime = startTime ?? DateTime.now(),
+       this.tags = tags ?? {},
+       this.references = references ?? [] {
     if (childOf != null) {
       references!.add(Reference.childOf(childOf));
     }
@@ -106,7 +107,8 @@ class TestSpan implements Span {
     if (references.isNotEmpty) {
       final reference = references.first;
       sb.writeln(
-          'reference: ${reference.referenceType} ${reference.referencedContext.spanId}');
+        'reference: ${reference.referenceType} ${reference.referencedContext.spanId}',
+      );
     }
 
     sb.writeln(')');
@@ -148,13 +150,15 @@ class TestTracer implements AbstractTracer {
   @override
   SpanContext extract(String format, dynamic carrier) {
     throw UnimplementedError(
-        'Sample tracer for example purposes does not support advanced tracing behavior.');
+      'Sample tracer for example purposes does not support advanced tracing behavior.',
+    );
   }
 
   @override
   void inject(SpanContext spanContext, String format, dynamic carrier) {
     throw UnimplementedError(
-        'Sample tracer for example purposes does not support advanced tracing behavior.');
+      'Sample tracer for example purposes does not support advanced tracing behavior.',
+    );
   }
 
   @override

@@ -34,10 +34,10 @@ class BasicModule extends Module {
 class BasicModuleComponents implements ModuleComponents {
   @override
   Object content() => react.div({
-        'style': {
-          'padding': '50px',
-          'backgroundColor': 'lightgray',
-          'color': 'black'
-        }
-      }, 'This module does almost nothing.');
+    'style': {
+      'padding': '50px',
+      'backgroundColor': 'lightgray',
+      'color': 'black',
+    },
+  }, 'This module does almost nothing.');
 }

@@ -33,8 +33,10 @@ Future<Null> main() async {
 
   // render the module's UI component
   react_client.setClientConfiguration();
-  react_dom.render(ErrorBoundary()(randomColorModule.components.content()),
-      html.querySelector('#content-container'));
+  react_dom.render(
+    ErrorBoundary()(randomColorModule.components.content()),
+    html.querySelector('#content-container'),
+  );
 
   // exercise the module's API via some simple button clicks
   html
@@ -159,29 +161,33 @@ class RandomColorStore extends Store {
 }
 
 // ignore: non_constant_identifier_names
-var RandomColorComponent =
-    react.registerComponent(() => _RandomColorComponent());
+var RandomColorComponent = react.registerComponent(
+  () => _RandomColorComponent(),
+);
 
 class _RandomColorComponent
     extends FluxComponent<RandomColorActions, RandomColorStore> {
   @override
   Object render() {
-    return react.div({
-      'style': {
-        'padding': '50px',
-        'backgroundColor': store.backgroundColor,
-        'color': 'white'
-      }
-    }, [
-      'This module uses a flux pattern to change its background color.',
-      react.button({
-        'style': {'padding': '10px', 'margin': '10px'},
-        'onClick': (_) => actions.changeBackgroundColor(null)
-      }, 'Change Background Color'),
-      react.button({
-        'style': {'padding': '10px', 'margin': '10px'},
-        'onClick': (_) => actions.setBackgroundColor('red')
-      }, 'Make Background Red')
-    ]);
+    return react.div(
+      {
+        'style': {
+          'padding': '50px',
+          'backgroundColor': store.backgroundColor,
+          'color': 'white',
+        },
+      },
+      [
+        'This module uses a flux pattern to change its background color.',
+        react.button({
+          'style': {'padding': '10px', 'margin': '10px'},
+          'onClick': (_) => actions.changeBackgroundColor(null),
+        }, 'Change Background Color'),
+        react.button({
+          'style': {'padding': '10px', 'margin': '10px'},
+          'onClick': (_) => actions.setBackgroundColor('red'),
+        }, 'Make Background Red'),
+      ],
+    );
   }
 }
